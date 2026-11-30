@@ -4,9 +4,9 @@
  */
 function getCodeVersionInfo() {
   return {
-    gitSha: "4b1cd75",
+    gitSha: "517b407",
     dirty: true,
-    stampedAt: "2026-11-26T23:24:56.961Z"
+    stampedAt: "2026-11-30T20:33:56.625Z"
   };
 }
 
