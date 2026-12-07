@@ -125,13 +125,15 @@ function showQuickEntrySidebar() {
 function apiGetDashboardState(key, isSidebar) {
   assertWebAppAuth_(key, isSidebar);
   const ss = getMasterSpreadsheet_();
+  try { ensureCurrentMonthOnDashboard_(ss); } catch (_) {}
   const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
   const cfg = readBudgetsConfigFromSheet_(ss);
 
   const currentMonthKey = Utilities.formatDate(new Date(), PF_CONFIG.TIMEZONE, "yyyy-MM");
-  const activeMonthKey = (dash ? String(dash.getRange("G3").getDisplayValue() || "").trim() : "") || currentMonthKey;
+  const activeMonthKey = currentMonthKey;
 
-  const spentByCat = getSpentByCategoryForMonth_(ss, activeMonthKey);
+  const monthlySummary = getMonthlySummaryForMonth_(ss, activeMonthKey);
+  const spentByCat = monthlySummary.spentByCategory;
   const progress = getCurrentCairoMonthProgress_(activeMonthKey);
   const statuses = evaluateBudgetStatuses(cfg.budgets, spentByCat, progress, cfg.fastPaceMargin);
 
@@ -143,11 +145,9 @@ function apiGetDashboardState(key, isSidebar) {
   let nbeTotalBill = 0;
   let nbeCycle = "";
   let nbeDueDate = "";
-  let totalIncome = 0;
-  let totalSpend = 0;
+  const totalIncome = monthlySummary.totalIncome;
+  const totalSpend = monthlySummary.totalSpend;
   if (dash) {
-    totalIncome = Number(dash.getRange("A6").getValue() || 0);
-    totalSpend = Number(dash.getRange("C6").getValue() || 0);
     expectedBank = Number(dash.getRange("K10").getValue() || 0);
     expectedCash = Number(dash.getRange("K11").getValue() || 0);
     actualBank = Number(dash.getRange("L10").getValue() || 0);

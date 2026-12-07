@@ -710,3 +710,37 @@ function filterTransactionsToActiveMonth_(optSs, showAll) {
 
   return { activeMonthKey, hiddenCount };
 }
+
+function ensureCurrentMonthOnDashboard_(optSs) {
+  const ss = optSs || getMasterSpreadsheet_();
+  const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
+  const now = new Date();
+  const currentMonthKey = Utilities.formatDate(now, PF_CONFIG.TIMEZONE, "yyyy-MM");
+  const currentYear = parseInt(currentMonthKey.slice(0, 4), 10);
+  const currentMonthIdx = parseInt(currentMonthKey.slice(5, 7), 10) - 1;
+  const currentMonthName = PF_CONFIG.MONTH_NAMES[currentMonthIdx];
+
+  let props = null;
+  let lastAutoMonth = "";
+  try {
+    if (typeof PropertiesService !== "undefined" && PropertiesService.getScriptProperties) {
+      props = PropertiesService.getScriptProperties();
+      lastAutoMonth = props.getProperty("PF_LAST_AUTO_MONTH") || "";
+    }
+  } catch (_) {}
+
+  if (shouldAutoRollDashboardMonth(lastAutoMonth, currentMonthKey)) {
+    if (dash) {
+      dash.getRange("B3").setValue(currentYear);
+      dash.getRange("D3").setValue(currentMonthName);
+      SpreadsheetApp.flush();
+    }
+    if (props) {
+      try { props.setProperty("PF_LAST_AUTO_MONTH", currentMonthKey); } catch (_) {}
+    }
+    try { filterTransactionsToActiveMonth_(ss, false); } catch (_) {}
+    return { rolled: true, monthKey: currentMonthKey };
+  }
+
+  return { rolled: false, monthKey: currentMonthKey };
+}

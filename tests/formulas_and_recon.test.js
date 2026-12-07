@@ -10,7 +10,9 @@ const {
   computeWalletBalances,
   normalizeTransactionPayload,
   computeRemainingCardDue,
-  computeCalibratedAnchor
+  computeCalibratedAnchor,
+  computeMonthlySummary,
+  shouldAutoRollDashboardMonth
 } = require("../src/Config");
 
 // 1. Math expression parser
@@ -127,6 +129,8 @@ const iconBuf = fs.readFileSync(path.join(docsDir, "apple-touch-icon.png"));
 assert.deepStrictEqual(Array.from(iconBuf.slice(0, 4)), [0x89, 0x50, 0x4e, 0x47]);
 assert.ok(docsHtml.indexOf("ccQuickAmounts") !== -1, "docs/index.html must include CC quick fill controls");
 assert.ok(docsHtml.indexOf("submitReconcile") !== -1, "docs/index.html must include wallet reconciliation control");
+assert.ok(docsHtml.indexOf("visibilitychange") !== -1, "docs/index.html must refresh state on visibilitychange");
+assert.ok(docsHtml.indexOf("browserMonthKey") !== -1, "docs/index.html must guard stale-month localStorage cache");
 
 // 6. Live Card Due & Bank/Cash Opening Anchor Calibration
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "⏳ Pending Payment"), 8729.16);
@@ -136,4 +140,23 @@ assert.strictEqual(computeRemainingCardDue(8729.16, 32618.95, "⏳ Pending Payme
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "✅ Paid"), 0);
 assert.strictEqual(computeCalibratedAnchor(-35019.42, 20280.16, 627.78), -54671.8);
 
-console.log("40 assertions passed (formulas, wallet reconciliation, payload normalization, card due & Pages PWA build).");
+// 7. Date-aware monthly summary & auto-rollover checks
+const mixedRows = [
+  ["1", "2026-11-28", "2026-11", "Expense", "Food", 500],
+  ["2", "2026-11-30", "2026-11", "Income", "Salary / Income", 20500],
+  ["3", "2026-12-01", "2026-12", "Expense", "Food", 120.5],
+  ["4", "2026-12-02", "2026-12", "Reimbursement", "Food", 20.5],
+  ["5", "2026-12-03", "2026-12", "Cash Withdrawal", "Transfer", 300],
+  ["6", "2026-12-04", "2026-12", "CC Bill Payment", "Transfer", 1000],
+  ["7", "2026-12-06", "2026-12", "Income", "Salary / Income", 22000],
+  ["8", "2026-12-07", "2026-12", "Expense", "Transportation", 85]
+];
+const decSummary = computeMonthlySummary(mixedRows, "2026-12");
+assert.strictEqual(decSummary.totalIncome, 22000);
+assert.strictEqual(decSummary.totalSpend, 185);
+assert.deepStrictEqual(decSummary.spentByCategory, { Food: 100, Transportation: 85 });
+assert.strictEqual(shouldAutoRollDashboardMonth("2026-11", "2026-12"), true);
+assert.strictEqual(shouldAutoRollDashboardMonth("", "2026-12"), true);
+assert.strictEqual(shouldAutoRollDashboardMonth("2026-12", "2026-12"), false);
+
+console.log("48 assertions passed (formulas, wallet recon, payload norm, card due, monthly summary, auto-roll & PWA build).");

@@ -517,6 +517,45 @@ function getNextEmptyLedgerRow_(sheet, dateCol, minRow) {
   return lastRow + 1;
 }
 
+function computeMonthlySummary(txRows, targetMonthKey) {
+  let totalIncome = 0;
+  let totalSpend = 0;
+  const spentByCategory = {};
+  const target = String(targetMonthKey || "").trim();
+
+  (txRows || []).forEach(r => {
+    if (!r) return;
+    const mKey = String(r[2] || "").trim() || toMonthKey(r[1], PF_CONFIG.TIMEZONE);
+    if (!target || mKey !== target) return;
+    const type = String(r[3] || "").trim();
+    const cat = String(r[4] || "").trim();
+    const amt = Number(r[5] || 0);
+    if (!isFinite(amt)) return;
+
+    if (type === "Income") {
+      totalIncome += amt;
+    } else if (type === "Expense") {
+      totalSpend += amt;
+      if (cat) spentByCategory[cat] = Math.round(((spentByCategory[cat] || 0) + amt) * 100) / 100;
+    } else if (type === "Reimbursement") {
+      totalSpend -= amt;
+      if (cat) spentByCategory[cat] = Math.round(((spentByCategory[cat] || 0) - amt) * 100) / 100;
+    }
+  });
+
+  return {
+    totalIncome: Math.round(totalIncome * 100) / 100,
+    totalSpend: Math.round(totalSpend * 100) / 100,
+    spentByCategory
+  };
+}
+
+function shouldAutoRollDashboardMonth(lastAutoMonth, currentMonthKey) {
+  const cur = String(currentMonthKey || "").trim();
+  const prev = String(lastAutoMonth || "").trim();
+  return Boolean(cur && prev !== cur);
+}
+
 function getMasterSpreadsheet_() {
   try {
     const active = (typeof SpreadsheetApp !== "undefined" && SpreadsheetApp.getActiveSpreadsheet)
@@ -553,6 +592,8 @@ if (typeof module !== "undefined" && module.exports) {
     normalizeTransactionPayload,
     computeRemainingCardDue,
     computeCalibratedAnchor,
+    computeMonthlySummary,
+    shouldAutoRollDashboardMonth,
     getNextEmptyLedgerRow_,
     getMasterSpreadsheet_,
     isValidWebAppKey

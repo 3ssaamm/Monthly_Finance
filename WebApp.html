@@ -222,6 +222,7 @@
     }
 
     let state = null;
+    let lastDefaultToday = "";
     let selectedType = "Expense";
     let prevSelectedType = "Expense";
     let autoFilledCcValue = "";
@@ -392,9 +393,13 @@
       if (recBankEl) recBankEl.placeholder = "Current Expected: " + fmt(s.expectedBank);
       if (recCashEl) recCashEl.placeholder = "Current Expected: " + fmt(s.expectedCash);
 
-      if (!document.getElementById("txDate").value) document.getElementById("txDate").value = s.today;
-      if (!document.getElementById("loanDate").value) document.getElementById("loanDate").value = s.today;
-      if (!document.getElementById("invDate").value) document.getElementById("invDate").value = s.today;
+      const txD = document.getElementById("txDate");
+      const loanD = document.getElementById("loanDate");
+      const invD = document.getElementById("invDate");
+      if (!txD.value || txD.value === lastDefaultToday) txD.value = s.today;
+      if (!loanD.value || loanD.value === lastDefaultToday) loanD.value = s.today;
+      if (!invD.value || invD.value === lastDefaultToday) invD.value = s.today;
+      lastDefaultToday = s.today;
 
       const availableWallets = updateTxFieldVisibility(s);
 
@@ -672,6 +677,14 @@
     } else {
       showLockScreen("Open using your private link (?k=...) or enter your key.");
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && accessKey) {
+        callBackend("getState", {})
+          .then(res => renderState(res.state))
+          .catch(() => {});
+      }
+    });
   </script>
 </body>
 </html>

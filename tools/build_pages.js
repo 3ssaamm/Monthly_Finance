@@ -163,7 +163,12 @@ function build() {
     const INITIAL_STATE = (function () {
       try {
         const cached = localStorage.getItem("pf_cached_state");
-        return cached ? JSON.parse(cached) : null;
+        if (!cached) return null;
+        const parsed = JSON.parse(cached);
+        const now = new Date();
+        const browserMonthKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+        if (!parsed || parsed.monthKey !== browserMonthKey) return null;
+        return parsed;
       } catch (_) { return null; }
     })();`;
   html = assertReplace(html, templateVarsRegex, staticVarsReplacement, "templateVars");

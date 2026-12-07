@@ -107,26 +107,17 @@ function readBudgetsConfigFromSheet_(ss) {
   };
 }
 
-function getSpentByCategoryForMonth_(ss, monthKey) {
+function getMonthlySummaryForMonth_(ss, monthKey) {
   const txSheet = ss.getSheetByName(PF_CONFIG.SHEETS.TRANSACTIONS);
-  const spent = {};
-  if (!txSheet || txSheet.getLastRow() < 2) return spent;
-
+  if (!txSheet || txSheet.getLastRow() < 2) {
+    return { totalIncome: 0, totalSpend: 0, spentByCategory: {} };
+  }
   const rows = txSheet.getRange(2, 1, txSheet.getLastRow() - 1, 10).getValues();
-  rows.forEach(r => {
-    const mKey = String(r[2] || "").trim() || toMonthKey(r[1], PF_CONFIG.TIMEZONE);
-    if (mKey !== monthKey) return;
-    const type = String(r[3] || "").trim();
-    const cat = String(r[4] || "").trim();
-    const amt = Number(r[5] || 0);
-    if (!cat || !isFinite(amt)) return;
-    if (type === "Expense") {
-      spent[cat] = (spent[cat] || 0) + amt;
-    } else if (type === "Reimbursement") {
-      spent[cat] = (spent[cat] || 0) - amt;
-    }
-  });
-  return spent;
+  return computeMonthlySummary(rows, monthKey);
+}
+
+function getSpentByCategoryForMonth_(ss, monthKey) {
+  return getMonthlySummaryForMonth_(ss, monthKey).spentByCategory;
 }
 
 function getCurrentCairoMonthProgress_(monthKey) {
@@ -144,9 +135,7 @@ function getCurrentCairoMonthProgress_(monthKey) {
 function checkAndSendBudgetAlerts(ss, optMonthKey, optDryRun) {
   const targetSs = ss || getMasterSpreadsheet_();
   const cfg = readBudgetsConfigFromSheet_(targetSs);
-  const dash = targetSs.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
-  const monthKey = optMonthKey || (dash ? String(dash.getRange("G3").getDisplayValue() || "").trim() : "") ||
-    Utilities.formatDate(new Date(), PF_CONFIG.TIMEZONE, "yyyy-MM");
+  const monthKey = optMonthKey || Utilities.formatDate(new Date(), PF_CONFIG.TIMEZONE, "yyyy-MM");
 
   const spentByCat = getSpentByCategoryForMonth_(targetSs, monthKey);
   const progress = getCurrentCairoMonthProgress_(monthKey);

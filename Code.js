@@ -3,6 +3,9 @@
  */
 
 function onOpen() {
+  try {
+    ensureCurrentMonthOnDashboard_(SpreadsheetApp.getActiveSpreadsheet());
+  } catch (_) {}
   const ui = SpreadsheetApp.getUi();
   ui.createMenu("💰 Personal Finance")
     .addItem("📧 Email Mobile Link to My iPhone", "menuSendMobileLinkEmail")
@@ -107,7 +110,8 @@ function menuRunMigration() {
 }
 
 function dailyAutoSyncAndAlerts() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getMasterSpreadsheet_();
+  ensureCurrentMonthOnDashboard_(ss);
   syncFromNbeCreditCard(ss);
   checkAndSendBudgetAlerts(ss, null, false);
 }
