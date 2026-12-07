@@ -156,12 +156,13 @@
       <div id="tab-invest" class="card hidden">
         <label>Asset</label>
         <div class="chips" id="assetChips"></div>
+        <div id="invGam3eyaHint" class="type-hint hidden"></div>
 
         <label>Action</label>
         <select id="invMode" onchange="toggleInvFields()">
-          <option value="Value Only">Update Current Value Only</option>
-          <option value="Deposit">Deposit (Bank / Cash → Investment)</option>
-          <option value="Withdrawal">Withdrawal (Investment → Bank / Cash)</option>
+          <option id="invOptVal" value="Value Only">Update Current Value Only</option>
+          <option id="invOptDep" value="Deposit">Deposit (Bank / Cash → Investment)</option>
+          <option id="invOptWdr" value="Withdrawal">Withdrawal (Investment → Bank / Cash)</option>
         </select>
 
         <div id="invTransferFields" class="hidden">
@@ -175,8 +176,10 @@
           <input id="invNotes" type="text" placeholder="Optional note">
         </div>
 
-        <label id="invMarketLabel">New Market Value (EGP) — or USD amount for USD Cash</label>
-        <input id="invNewValue" type="text" inputmode="decimal" placeholder="Leave blank to keep current value">
+        <div id="invMarketGroup">
+          <label id="invMarketLabel">New Market Value (EGP) — or USD amount for USD Cash</label>
+          <input id="invNewValue" type="text" inputmode="decimal" placeholder="Leave blank to keep current value">
+        </div>
 
         <label>Date</label>
         <input id="invDate" type="date">
@@ -262,7 +265,34 @@
     }
 
     function toggleInvFields() {
-      const mode = document.getElementById("invMode").value;
+      const modeEl = document.getElementById("invMode");
+      const optVal = document.getElementById("invOptVal");
+      const optDep = document.getElementById("invOptDep");
+      const optWdr = document.getElementById("invOptWdr");
+      const hintEl = document.getElementById("invGam3eyaHint");
+      const marketGroup = document.getElementById("invMarketGroup");
+      const notesEl = document.getElementById("invNotes");
+      const isGam3eya = selectedAsset === "Gam3eya";
+
+      optVal.hidden = isGam3eya;
+      optVal.disabled = isGam3eya;
+      if (isGam3eya) {
+        if (modeEl.value === "Value Only") modeEl.value = "Deposit";
+        optDep.textContent = "Monthly Payment (Bank / Cash → Gam3eya)";
+        optWdr.textContent = "Received Payout / Turn (Gam3eya → Bank / Cash)";
+        hintEl.textContent = "Gam3eya (جمعية): Log each monthly payment as Monthly Payment and your payout turn as Received Payout. Balance updates automatically (negative = remaining months owed after an early payout).";
+        hintEl.classList.remove("hidden");
+        marketGroup.classList.add("hidden");
+        notesEl.placeholder = "e.g. Month 1 of 10, Organizer name";
+      } else {
+        optDep.textContent = "Deposit (Bank / Cash → Investment)";
+        optWdr.textContent = "Withdrawal (Investment → Bank / Cash)";
+        hintEl.classList.add("hidden");
+        marketGroup.classList.remove("hidden");
+        notesEl.placeholder = "Optional note";
+      }
+
+      const mode = modeEl.value;
       document.getElementById("invTransferFields").classList.toggle("hidden", mode === "Value Only");
       document.getElementById("invMarketLabel").textContent = selectedAsset === "USD Cash"
         ? "New Total USD Amount (e.g. 150)"
@@ -420,7 +450,7 @@
         selectedWallet = v;
         renderState(state);
       });
-      renderChips("assetChips", s.assets || ["USD Cash", "Thndr Cloud", "Thndr FI Funds"], selectedAsset, v => {
+      renderChips("assetChips", s.assets || ["USD Cash", "Thndr Cloud", "Thndr FI Funds", "Gam3eya"], selectedAsset, v => {
         selectedAsset = v;
         toggleInvFields();
         renderState(state);
@@ -432,12 +462,15 @@
       toggleInvFields();
 
       const iList = document.getElementById("investList");
-      iList.innerHTML = (s.investments || []).map(inv =>
-        `<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+      iList.innerHTML = (s.investments || []).map(inv => {
+        const sub = inv.asset === "Gam3eya"
+          ? (inv.marketValue > 0.01 ? "Paid in" : (inv.marketValue < -0.01 ? "Remaining to pay" : "Settled"))
+          : `${inv.profit >= 0 ? "+" : ""}${fmt(inv.profit)}`;
+        return `<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
           <span>${inv.asset}${inv.units !== null ? " ($" + inv.units + ")" : ""}</span>
-          <span><strong>${fmt(inv.marketValue)}</strong> <span style="color:#6b7280;font-size:11px;">(${inv.profit >= 0 ? "+" : ""}${fmt(inv.profit)})</span></span>
-        </div>`
-      ).join("") || "<div style='font-size:12px;color:#6b7280;'>No investments</div>";
+          <span><strong>${fmt(inv.marketValue)}</strong> <span style="color:#6b7280;font-size:11px;">(${sub})</span></span>
+        </div>`;
+      }).join("") || "<div style='font-size:12px;color:#6b7280;'>No investments</div>";
 
       const dl = document.getElementById("peopleList");
       dl.innerHTML = "";
@@ -637,7 +670,12 @@
           document.getElementById("invNewValue").value = "";
           document.getElementById("invNotes").value = "";
           renderState(res.state);
-          showToast(`✅ Updated ${res.asset} (${res.mode}).`, "ok");
+          if (res.asset === "Gam3eya") {
+            const label = res.mode === "Deposit" ? "Gam3eya Monthly Payment" : "Gam3eya Payout";
+            showToast(`✅ Logged ${label}: ${fmt(res.amount)}.`, "ok");
+          } else {
+            showToast(`✅ Updated ${res.asset} (${res.mode}).`, "ok");
+          }
         })
         .catch(err => {
           btn.disabled = false;

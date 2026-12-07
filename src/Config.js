@@ -104,7 +104,8 @@ const PF_CONFIG = {
   PERSONAL_ASSETS: [
     "USD Cash",
     "Thndr Cloud",
-    "Thndr FI Funds"
+    "Thndr FI Funds",
+    "Gam3eya"
   ],
   INV_ACTIONS: [
     "Deposit",

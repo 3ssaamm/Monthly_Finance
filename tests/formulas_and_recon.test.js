@@ -134,6 +134,8 @@ assert.ok(docsHtml.indexOf("visibilitychange") !== -1, "docs/index.html must ref
 assert.ok(docsHtml.indexOf("browserMonthKey") !== -1, "docs/index.html must guard stale-month localStorage cache");
 assert.ok(docsHtml.indexOf("kpiCardLabel") !== -1, "docs/index.html must include kpiCardLabel");
 assert.ok(docsHtml.indexOf("Mido NBE Card (Est.)") !== -1, "docs/index.html must include Forecast KPI label");
+assert.ok(docsHtml.indexOf("Gam3eya") !== -1, "docs/index.html must include Gam3eya asset");
+assert.ok(docsHtml.indexOf("invGam3eyaHint") !== -1, "docs/index.html must include Gam3eya helper banner");
 
 // 6. Live Card Due & Bank/Cash Opening Anchor Calibration
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "⏳ Pending Payment"), 8729.16);
@@ -213,4 +215,20 @@ assert.strictEqual(shouldAutoRollDashboardMonth("2026-11", "2026-12"), true);
 assert.strictEqual(shouldAutoRollDashboardMonth("", "2026-12"), true);
 assert.strictEqual(shouldAutoRollDashboardMonth("2026-12", "2026-12"), false);
 
-console.log("56 assertions passed (formulas, wallet recon, payload norm, card forecast, summary, auto-roll & PWA build).");
+// 8. Gam3eya (Savings Circle) wallet impact & asset registration
+assert.ok(PF_CONFIG.PERSONAL_ASSETS.indexOf("Gam3eya") !== -1, "PERSONAL_ASSETS must include Gam3eya");
+const gamRecon = computeWalletBalances({
+  bankAnchor: 10000,
+  cashAnchor: 500,
+  transactions: [],
+  loans: [],
+  investments: [
+    { action: "Deposit", wallet: "Bank / InstaPay", amount: 2000 },
+    { action: "Deposit", wallet: "Cash", amount: 500 },
+    { action: "Withdrawal", wallet: "Bank / InstaPay", amount: 10000 }
+  ]
+});
+assert.strictEqual(gamRecon.expectedBank, 18000);
+assert.strictEqual(gamRecon.expectedCash, 0);
+
+console.log("61 assertions passed (formulas, wallet recon, payload norm, card forecast, summary, Gam3eya & PWA build).");

@@ -127,6 +127,7 @@ function apiGetDashboardState(key, isSidebar) {
   const ss = getMasterSpreadsheet_();
   try { ensureCurrentMonthOnDashboard_(ss); } catch (_) {}
   try { ensureDashboardCardForecastFormula_(ss); } catch (_) {}
+  try { ensureGam3eyaAsset_(ss); } catch (_) {}
   const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
   const cacheSheet = ss.getSheetByName(PF_CONFIG.SHEETS.NBE_CACHE);
   const cfg = readBudgetsConfigFromSheet_(ss);
@@ -218,7 +219,7 @@ function apiGetDashboardState(key, isSidebar) {
   const invSheet = ss.getSheetByName(PF_CONFIG.SHEETS.INVESTMENTS);
   const investments = [];
   if (invSheet) {
-    const invVals = invSheet.getRange("A5:F7").getValues();
+    const invVals = invSheet.getRange("A5:F8").getValues();
     invVals.forEach(r => {
       const asset = String(r[0] || "").trim();
       if (asset) {
@@ -377,6 +378,7 @@ function apiLogInvestment(payload) {
   assertWebAppAuth_(payload.key, Boolean(payload.isSidebar));
 
   const ss = getMasterSpreadsheet_();
+  try { ensureGam3eyaAsset_(ss); } catch (_) {}
   const invSheet = ss.getSheetByName(PF_CONFIG.SHEETS.INVESTMENTS);
   if (!invSheet) throw new Error("Investments sheet not found.");
 
@@ -384,6 +386,9 @@ function apiLogInvestment(payload) {
   if (!asset) throw new Error("Asset is required.");
 
   const mode = String(payload.mode || "Deposit").trim();
+  if (asset === "Gam3eya" && mode === "Value Only") {
+    throw new Error("Gam3eya balance updates automatically — choose Monthly Payment (Deposit) or Received Payout (Withdrawal).");
+  }
   const dateStr = payload.date || Utilities.formatDate(new Date(), PF_CONFIG.TIMEZONE, "yyyy-MM-dd");
   const dObj = parseDateStrict(dateStr, PF_CONFIG.TIMEZONE);
   const isoDate = dObj ? formatDateIso(dObj) : Utilities.formatDate(new Date(), PF_CONFIG.TIMEZONE, "yyyy-MM-dd");
@@ -421,10 +426,10 @@ function apiLogInvestment(payload) {
   }
 
   // Optional market value / USD units update
-  if (payload.newMarketValue !== undefined && String(payload.newMarketValue).trim() !== "") {
+  if (asset !== "Gam3eya" && payload.newMarketValue !== undefined && String(payload.newMarketValue).trim() !== "") {
     const val = evalSimpleMathExpr(payload.newMarketValue);
     if (!isFinite(val) || val < 0) throw new Error("Invalid market value / USD units.");
-    const assetRows = invSheet.getRange("A5:A7").getValues();
+    const assetRows = invSheet.getRange("A5:A8").getValues();
     for (let i = 0; i < assetRows.length; i++) {
       if (String(assetRows[i][0] || "").trim() === asset) {
         const targetRow = 5 + i;

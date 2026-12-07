@@ -261,10 +261,10 @@ function setupInvestmentsSheet_(sheet) {
   const C = PF_CONFIG.COLORS;
 
   sheet.getRange("A1:G1").merge()
-    .setValue("📈 Personal Investments — USD & Thndr Portfolio")
+    .setValue("📈 Personal Investments — USD, Thndr & Gam3eya")
     .setFontWeight("bold").setFontSize(13).setBackground(C.PRIMARY).setFontColor("#ffffff");
   sheet.getRange("A2:G2").merge()
-    .setValue("Track your personal USD & Thndr positions. Deposits/Withdrawals from Bank or Cash update Expected Bank/Cash automatically; edit yellow cells to update market value.")
+    .setValue("Track your personal USD, Thndr & Gam3eya (جمعية) positions. Deposits/Withdrawals from Bank or Cash update Expected Bank/Cash automatically; Gam3eya balance auto-calculates.")
     .setFontStyle("italic").setFontSize(9).setFontColor(C.TEXT_MUTED);
 
   sheet.getRange("A3:F3").merge().setValue("💼 Personal Investment Portfolio")
@@ -282,17 +282,19 @@ function setupInvestmentsSheet_(sheet) {
     `=IF(SUMIFS($E$13:$E$1000,$C$13:$C$1000,A${r},$D$13:$D$1000,"Deposit")>0,E${r}/SUMIFS($E$13:$E$1000,$C$13:$C$1000,A${r},$D$13:$D$1000,"Deposit"),0)`
   ];
 
-  sheet.getRange("A5:F8").setValues([
+  const gam3eyaBalFormula = '=SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Deposit")-SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Withdrawal")';
+  sheet.getRange("A5:F9").setValues([
     mkRow(5, "USD Cash", 100, '=B5*GOOGLEFINANCE("CURRENCY:USDEGP")'),
     mkRow(6, "Thndr Cloud", "", 0),
     mkRow(7, "Thndr FI Funds", "", 23066),
-    ["TOTAL PERSONAL", "", "=SUM(C5:C7)", "=SUM(D5:D7)", "=SUM(E5:E7)", "=IF(C8>0,E8/C8,0)"]
+    mkRow(8, "Gam3eya", "", gam3eyaBalFormula),
+    ["TOTAL PERSONAL", "", "=SUM(C5:C8)", "=SUM(D5:D8)", "=SUM(E5:E8)", "=IF(C9>0,E9/C9,0)"]
   ]);
   sheet.getRange("B5").setNumberFormat(PF_CONFIG.USD_FORMAT).setBackground(C.INPUT_BG);
   sheet.getRange("D6:D7").setBackground(C.INPUT_BG);
-  sheet.getRange("C5:E8").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
-  sheet.getRange("F5:F8").setNumberFormat("0.0%");
-  sheet.getRange("A8:F8").setFontWeight("bold").setBackground(C.SUBHEADER);
+  sheet.getRange("C5:E9").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
+  sheet.getRange("F5:F9").setNumberFormat("0.0%");
+  sheet.getRange("A9:F9").setFontWeight("bold").setBackground(C.SUBHEADER);
 
   sheet.getRange("A11:G11").merge().setValue("📥 Personal Investment Transactions")
     .setFontWeight("bold").setFontSize(10).setBackground(C.PRIMARY_LIGHT);
@@ -306,7 +308,7 @@ function setupInvestmentsSheet_(sheet) {
   sheet.getRange(13, 1, numFormulas.length, 1).setFormulas(numFormulas);
 
   const dateRule = SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(true).build();
-  const assetRule = SpreadsheetApp.newDataValidation().requireValueInRange(sheet.getRange("A5:A7"), true).setAllowInvalid(true).build();
+  const assetRule = SpreadsheetApp.newDataValidation().requireValueInRange(sheet.getRange("A5:A8"), true).setAllowInvalid(true).build();
   const actRule = SpreadsheetApp.newDataValidation().requireValueInList(PF_CONFIG.INV_ACTIONS, true).setAllowInvalid(false).build();
   const walRule = SpreadsheetApp.newDataValidation().requireValueInList(PF_CONFIG.INV_WALLETS, true).setAllowInvalid(false).build();
   sheet.getRange("B13:B500").setDataValidation(dateRule).setNumberFormat("yyyy-mm-dd");
@@ -364,7 +366,7 @@ function setupDashboardSheet_(sheet) {
   sheet.getRange("E6:F6").merge().setFormula("=A6-C6");
   sheet.getRange("G6:H6").merge().setFormula('=IF($K$3>=1,0,MAX(0,(C18-C6))/MAX(1,DAY(EOMONTH(DATE(B3,MONTH(DATEVALUE(D3&" 1, "&B3)),1),0))-IF(TEXT(TODAY(),"yyyy-mm")=G3,DAY(TODAY()),0)))');
   sheet.getRange("I6:K6").merge().setFormula("=K10+K11");
-  sheet.getRange("L6:N6").merge().setFormula("=I6+'Investments'!D8+'Loans & People'!D13-J20");
+  sheet.getRange("L6:N6").merge().setFormula("=I6+'Investments'!D9+'Loans & People'!D13-J20");
   sheet.getRange("A6:N6").setFontWeight("bold").setFontSize(12).setNumberFormat(PF_CONFIG.CURRENCY_FORMAT).setHorizontalAlignment("center").setVerticalAlignment("middle").setBackground("#ffffff");
   sheet.getRange("A5:N6").setBorder(true, true, true, true, true, true, C.BORDER, SpreadsheetApp.BorderStyle.SOLID);
   sheet.getRange("A5:N6").setBorder(true, true, true, true, null, null, C.PRIMARY, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
@@ -473,7 +475,7 @@ function setupDashboardSheet_(sheet) {
     '=SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"Expense",Transactions!$G$2:$G,"Cash")',
     '=SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"Expense",Transactions!$G$2:$G,"NBE Credit Card")',
     "='Loans & People'!D13",
-    "='Investments'!D8"
+    "='Investments'!D9"
   ]]).setBackground("#ffffff").setFontWeight("bold").setVerticalAlignment("middle");
   sheet.getRange("J15:N15").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
   sheet.getRange("I14:N15").setBorder(true, true, true, true, true, true, C.BORDER, SpreadsheetApp.BorderStyle.SOLID);
@@ -513,7 +515,7 @@ function setupDashboardSheet_(sheet) {
 
   // Row 23 left blank on right side as clean visual spacer between Card 1 and Card 2
 
-  // Right Lower Card 2: Personal Investments & Receivables (Rows 24-31, Cols I-N)
+  // Right Lower Card 2: Personal Investments & Receivables (Rows 24-32, Cols I-N)
   sheet.getRange("I24:N24").merge().setValue("📈 Personal Investments & Receivables")
     .setFontWeight("bold").setFontSize(10).setBackground(C.PRIMARY).setFontColor("#ffffff");
   sheet.getRange("I25:N25").setValues([["Asset / Person", "Principal / Lent", "Current Value", "Profit / Repaid", "Return %", "Status"]])
@@ -523,21 +525,23 @@ function setupDashboardSheet_(sheet) {
     ["USD Cash ($100)", "=Investments!C5", "=Investments!D5", "=Investments!E5", "=Investments!F5", '=IF(K26>0,"💵 Active","✅ Closed")'],
     ["Thndr Cloud", "=Investments!C6", "=Investments!D6", "=Investments!E6", "=Investments!F6", '=IF(K27>0,"📈 Active","✅ Closed")'],
     ["Thndr FI Funds", "=Investments!C7", "=Investments!D7", "=Investments!E7", "=Investments!F7", '=IF(K28>0,"📈 Active","✅ Closed")'],
-    ["Abdo (Loan Receivable)", "='Loans & People'!B5", "='Loans & People'!D5", "='Loans & People'!C5", "=IF(J29>0,L29/J29,0)", "='Loans & People'!F5"],
-    ["Dad & Others (Loans)", "='Loans & People'!B13-'Loans & People'!B5", "='Loans & People'!D13-'Loans & People'!D5", "='Loans & People'!C13-'Loans & People'!C5", "=IF(J30>0,L30/J30,0)", '=IF(K30>0.01,"⏳ Owed to Me","✅ Settled")'],
-    ["TOTAL WEALTH ASSETS", "=SUM(J26:J30)", "=SUM(K26:K30)", "=Investments!E8", "=IF(Investments!C8>0,Investments!E8/Investments!C8,0)", '=IF(K31>0,"🟢 Growing","—")']
+    ["Gam3eya (جمعية)", "=Investments!C8", "=Investments!D8", "=Investments!E8", "=Investments!F8", '=IF(K29>0.01,"🤝 Saving",IF(K29<-0.01,"⏳ Paying Back","✅ Settled"))'],
+    ["Abdo (Loan Receivable)", "='Loans & People'!B5", "='Loans & People'!D5", "='Loans & People'!C5", "=IF(J30>0,L30/J30,0)", "='Loans & People'!F5"],
+    ["Dad & Others (Loans)", "='Loans & People'!B13-'Loans & People'!B5", "='Loans & People'!D13-'Loans & People'!D5", "='Loans & People'!C13-'Loans & People'!C5", "=IF(J31>0,L31/J31,0)", '=IF(K31>0.01,"⏳ Owed to Me","✅ Settled")'],
+    ["TOTAL WEALTH ASSETS", "=SUM(J26:J31)", "=SUM(K26:K31)", "=Investments!E9", "=IF(Investments!C9>0,Investments!E9/Investments!C9,0)", '=IF(K32>0,"🟢 Growing","—")']
   ];
-  sheet.getRange("I26:N31").setValues(wealthRows).setVerticalAlignment("middle");
-  sheet.getRange("I26:N30").setBackground("#ffffff");
+  sheet.getRange("I26:N32").setValues(wealthRows).setVerticalAlignment("middle");
+  sheet.getRange("I26:N31").setBackground("#ffffff");
   sheet.getRange("I27:N27").setBackground(C.ROW_ALT);
   sheet.getRange("I29:N29").setBackground(C.ROW_ALT);
-  sheet.getRange("I31:N31").setFontWeight("bold").setBackground(C.SUBHEADER);
-  sheet.getRange("K26:K31").setFontWeight("bold");
-  sheet.getRange("J26:L31").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
-  sheet.getRange("M26:M31").setNumberFormat("0.0%");
-  sheet.getRange("N26:N31").setHorizontalAlignment("center");
-  sheet.getRange("I24:N31").setBorder(true, true, true, true, true, true, C.BORDER, SpreadsheetApp.BorderStyle.SOLID);
-  sheet.getRange("I24:N31").setBorder(true, true, true, true, null, null, C.PRIMARY, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+  sheet.getRange("I31:N31").setBackground(C.ROW_ALT);
+  sheet.getRange("I32:N32").setFontWeight("bold").setBackground(C.SUBHEADER);
+  sheet.getRange("K26:K32").setFontWeight("bold");
+  sheet.getRange("J26:L32").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
+  sheet.getRange("M26:M32").setNumberFormat("0.0%");
+  sheet.getRange("N26:N32").setHorizontalAlignment("center");
+  sheet.getRange("I24:N32").setBorder(true, true, true, true, true, true, C.BORDER, SpreadsheetApp.BorderStyle.SOLID);
+  sheet.getRange("I24:N32").setBorder(true, true, true, true, null, null, C.PRIMARY, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
 
   sheet.setFrozenRows(3);
   [165, 110, 115, 110, 75, 115, 135, 22, 185, 125, 145, 130, 115, 135].forEach((w, i) => sheet.setColumnWidth(i + 1, w));
@@ -555,11 +559,13 @@ function setupDashboardSheet_(sheet) {
   rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Due").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([sheet.getRange("G22:G28")]).build());
   rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Upcoming").setBackground(C.HEADER).setFontColor(C.TEXT_MUTED).setRanges([sheet.getRange("G22:G28")]).build());
   rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Pending").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([sheet.getRange("K19")]).build());
-  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Active").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N31")]).build());
-  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Settled").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N31")]).build());
-  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Closed").setBackground(C.SUBHEADER).setFontColor(C.TEXT_MUTED).setRanges([sheet.getRange("N26:N31")]).build());
-  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Growing").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N31")]).build());
-  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Owed").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([sheet.getRange("N26:N31")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Active").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N32")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Saving").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N32")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Settled").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N32")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Closed").setBackground(C.SUBHEADER).setFontColor(C.TEXT_MUTED).setRanges([sheet.getRange("N26:N32")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Growing").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([sheet.getRange("N26:N32")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Paying Back").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([sheet.getRange("N26:N32")]).build());
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextContains("Owed").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([sheet.getRange("N26:N32")]).build());
   sheet.setConditionalFormatRules(rules);
 }
 
@@ -761,6 +767,76 @@ function ensureDashboardCardForecastFormula_(optSs) {
   dash.getRange("J20").setFormula(`=IF(${isForecastModeFormula},MAX(0,'_NBE_Cache'!B8-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment")),IF(ISNUMBER(SEARCH("Paid",'_NBE_Cache'!B5)),0,MAX(0,'_NBE_Cache'!B7-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment"))))`);
   dash.getRange("K20").setFormula(`=IF(${isForecastModeFormula},"Est. (Due ~25th)",'_NBE_Cache'!B4)`);
   dash.getRange("L20").setFormula(`=IF(${isForecastModeFormula},"🔮 Statement pending — showing "&D3&" forecast (EGP "&TEXT('_NBE_Cache'!B8,"#,##0.00")&")",IF(J20<=0.01,"✅ Settled (original share EGP "&TEXT('_NBE_Cache'!B7,"#,##0.00")&")","⏳ Remaining of EGP "&TEXT('_NBE_Cache'!B7,"#,##0.00")&" share"))`);
+  SpreadsheetApp.flush();
+  return true;
+}
+
+function ensureGam3eyaAsset_(optSs) {
+  const ss = optSs || getMasterSpreadsheet_();
+  const invSheet = ss.getSheetByName(PF_CONFIG.SHEETS.INVESTMENTS);
+  if (!invSheet) return false;
+  if (String(invSheet.getRange("A8").getValue() || "").trim() === "Gam3eya") return false;
+
+  const C = PF_CONFIG.COLORS;
+  const gam3eyaBalFormula = '=SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Deposit")-SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Withdrawal")';
+
+  invSheet.getRange("A8:F9").setValues([
+    [
+      "Gam3eya",
+      "",
+      '=MAX(0,SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Deposit")-SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Withdrawal"))',
+      gam3eyaBalFormula,
+      '=D8+SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Withdrawal")-SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Deposit")',
+      '=IF(SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Deposit")>0,E8/SUMIFS($E$13:$E$1000,$C$13:$C$1000,A8,$D$13:$D$1000,"Deposit"),0)'
+    ],
+    ["TOTAL PERSONAL", "", "=SUM(C5:C8)", "=SUM(D5:D8)", "=SUM(E5:E8)", "=IF(C9>0,E9/C9,0)"]
+  ]);
+  invSheet.getRange("A8:F8").setBackground("#ffffff").setFontWeight("normal");
+  invSheet.getRange("A9:F9").setBackground(C.SUBHEADER).setFontWeight("bold");
+  invSheet.getRange("C8:E9").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
+  invSheet.getRange("F8:F9").setNumberFormat("0.0%");
+
+  const assetRule = SpreadsheetApp.newDataValidation().requireValueInRange(invSheet.getRange("A5:A8"), true).setAllowInvalid(true).build();
+  invSheet.getRange("C13:C500").setDataValidation(assetRule);
+
+  const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
+  if (dash) {
+    dash.getRange("L6").setFormula("=I6+'Investments'!D9+'Loans & People'!D13-J20");
+    dash.getRange("N15").setFormula("='Investments'!D9");
+
+    const wealthRows = [
+      ["USD Cash ($100)", "=Investments!C5", "=Investments!D5", "=Investments!E5", "=Investments!F5", '=IF(K26>0,"💵 Active","✅ Closed")'],
+      ["Thndr Cloud", "=Investments!C6", "=Investments!D6", "=Investments!E6", "=Investments!F6", '=IF(K27>0,"📈 Active","✅ Closed")'],
+      ["Thndr FI Funds", "=Investments!C7", "=Investments!D7", "=Investments!E7", "=Investments!F7", '=IF(K28>0,"📈 Active","✅ Closed")'],
+      ["Gam3eya (جمعية)", "=Investments!C8", "=Investments!D8", "=Investments!E8", "=Investments!F8", '=IF(K29>0.01,"🤝 Saving",IF(K29<-0.01,"⏳ Paying Back","✅ Settled"))'],
+      ["Abdo (Loan Receivable)", "='Loans & People'!B5", "='Loans & People'!D5", "='Loans & People'!C5", "=IF(J30>0,L30/J30,0)", "='Loans & People'!F5"],
+      ["Dad & Others (Loans)", "='Loans & People'!B13-'Loans & People'!B5", "='Loans & People'!D13-'Loans & People'!D5", "='Loans & People'!C13-'Loans & People'!C5", "=IF(J31>0,L31/J31,0)", '=IF(K31>0.01,"⏳ Owed to Me","✅ Settled")'],
+      ["TOTAL WEALTH ASSETS", "=SUM(J26:J31)", "=SUM(K26:K31)", "=Investments!E9", "=IF(Investments!C9>0,Investments!E9/Investments!C9,0)", '=IF(K32>0,"🟢 Growing","—")']
+    ];
+    dash.getRange("I26:N32").setValues(wealthRows).setVerticalAlignment("middle");
+    dash.getRange("I26:N31").setBackground("#ffffff").setFontWeight("normal");
+    dash.getRange("I27:N27").setBackground(C.ROW_ALT);
+    dash.getRange("I29:N29").setBackground(C.ROW_ALT);
+    dash.getRange("I31:N31").setBackground(C.ROW_ALT);
+    dash.getRange("I32:N32").setBackground(C.SUBHEADER).setFontWeight("bold");
+    dash.getRange("K26:K32").setFontWeight("bold");
+    dash.getRange("J26:L32").setNumberFormat(PF_CONFIG.CURRENCY_FORMAT);
+    dash.getRange("M26:M32").setNumberFormat("0.0%");
+    dash.getRange("N26:N32").setHorizontalAlignment("center");
+    dash.getRange("I24:N32").setBorder(true, true, true, true, true, true, C.BORDER, SpreadsheetApp.BorderStyle.SOLID);
+    dash.getRange("I24:N32").setBorder(true, true, true, true, null, null, C.PRIMARY, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+
+    const existingRules = dash.getConditionalFormatRules() || [];
+    existingRules.push(
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains("Saving").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([dash.getRange("N26:N32")]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains("Paying Back").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([dash.getRange("N26:N32")]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains("Settled").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([dash.getRange("N26:N32")]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains("Growing").setBackground(C.OK_BG).setFontColor(C.OK_FG).setBold(true).setRanges([dash.getRange("N26:N32")]).build(),
+      SpreadsheetApp.newConditionalFormatRule().whenTextContains("Owed").setBackground(C.WARN_BG).setFontColor(C.WARN_FG).setBold(true).setRanges([dash.getRange("N26:N32")]).build()
+    );
+    dash.setConditionalFormatRules(existingRules);
+  }
+
   SpreadsheetApp.flush();
   return true;
 }
