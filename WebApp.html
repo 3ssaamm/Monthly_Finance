@@ -82,7 +82,7 @@
         <div class="kpi"><div class="lbl">Expected Bank</div><div class="val" id="kpiBank">—</div></div>
         <div class="kpi"><div class="lbl">Expected Cash</div><div class="val" id="kpiCash">—</div></div>
         <div class="kpi"><div class="lbl">Month Spend</div><div class="val" id="kpiSpend">—</div></div>
-        <div class="kpi"><div class="lbl">Mido NBE Card Due</div><div class="val" id="kpiCard">—</div></div>
+        <div class="kpi"><div class="lbl" id="kpiCardLabel">Mido NBE Card Due</div><div class="val" id="kpiCard">—</div></div>
       </div>
 
       <div class="tabs">
@@ -316,7 +316,9 @@
         const dueDate = (s && s.nbeDueDate) ? " (due " + s.nbeDueDate + ")" : "";
 
         if (myDue > 0) {
-          hint = `NBE Card (${cycle}): Your share due is ${fmt(myDue)}${dueDate}. Pre-filled below — edit if paying a different amount.`;
+          hint = s && s.midoCardIsForecast
+            ? `NBE Card (${cycle}): Statement not finalized yet — showing forecast ${fmt(myDue)}${dueDate}. Edit if paying a different amount.`
+            : `NBE Card (${cycle}): Your share due is ${fmt(myDue)}${dueDate}. Pre-filled below — edit if paying a different amount.`;
         } else {
           hint = `✅ Your Mido NBE Card share for ${cycle} is EGP 0.00. Enter an amount only if making an extra payment.`;
         }
@@ -324,7 +326,9 @@
 
         ccQuickEl.innerHTML = "";
         const quickOpts = [];
-        if (myDue > 0) quickOpts.push({ label: `My Share (${fmt(myDue)})`, val: myDue.toFixed(2) });
+        if (myDue > 0) {
+          quickOpts.push({ label: (s && s.midoCardIsForecast ? "My Forecast" : "My Share") + ` (${fmt(myDue)})`, val: myDue.toFixed(2) });
+        }
         if (totalBill > 0 && Math.abs(totalBill - myDue) > 0.01) {
           quickOpts.push({ label: `Full Bill (${fmt(totalBill)})`, val: totalBill.toFixed(2) });
         }
@@ -386,6 +390,7 @@
       document.getElementById("kpiBank").textContent = fmt(s.expectedBank);
       document.getElementById("kpiCash").textContent = fmt(s.expectedCash);
       document.getElementById("kpiSpend").textContent = fmt(s.totalSpend);
+      document.getElementById("kpiCardLabel").textContent = s.midoCardIsForecast ? "Mido NBE Card (Est.)" : "Mido NBE Card Due";
       document.getElementById("kpiCard").textContent = fmt(s.midoCardDue);
 
       const recBankEl = document.getElementById("recBank");

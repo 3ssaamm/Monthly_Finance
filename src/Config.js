@@ -520,6 +520,7 @@ function getNextEmptyLedgerRow_(sheet, dateCol, minRow) {
 function computeMonthlySummary(txRows, targetMonthKey) {
   let totalIncome = 0;
   let totalSpend = 0;
+  let ccBillPaid = 0;
   const spentByCategory = {};
   const target = String(targetMonthKey || "").trim();
 
@@ -540,13 +541,54 @@ function computeMonthlySummary(txRows, targetMonthKey) {
     } else if (type === "Reimbursement") {
       totalSpend -= amt;
       if (cat) spentByCategory[cat] = Math.round(((spentByCategory[cat] || 0) - amt) * 100) / 100;
+    } else if (type === "CC Bill Payment") {
+      ccBillPaid += amt;
     }
   });
 
   return {
     totalIncome: Math.round(totalIncome * 100) / 100,
     totalSpend: Math.round(totalSpend * 100) / 100,
+    ccBillPaid: Math.round(ccBillPaid * 100) / 100,
     spentByCategory
+  };
+}
+
+function computeEffectiveCardDue(params) {
+  const p = params || {};
+  const activeMonthKey = String(p.activeMonthKey || "").trim();
+  const nbeActiveCycle = String(p.nbeActiveCycle || "").trim();
+  const nbeDueDate = String(p.nbeDueDate || "").trim();
+  const nbePaymentStatus = String(p.nbePaymentStatus || "").trim();
+  const nbeActiveShareDue = Number(p.nbeActiveShareDue || 0);
+  const nbeNextForecast = Number(p.nbeNextForecast || 0);
+  const ccPaidThisMonth = Number(p.ccPaidThisMonth || 0);
+
+  const cycleMonthKey = toMonthKey(nbeActiveCycle, PF_CONFIG.TIMEZONE);
+  const useForecast = Boolean(cycleMonthKey && activeMonthKey && cycleMonthKey < activeMonthKey && nbeNextForecast > 0);
+
+  if (useForecast) {
+    const due = Math.max(0, Math.round((nbeNextForecast - ccPaidThisMonth) * 100) / 100);
+    const y = activeMonthKey.slice(0, 4);
+    const mIdx = Math.max(0, Math.min(11, parseInt(activeMonthKey.slice(5, 7), 10) - 1));
+    const fullMonths = PF_CONFIG.MONTH_NAMES;
+    const shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthLabel = `${fullMonths[mIdx]} ${y}`;
+    return {
+      amountDue: due,
+      isForecast: true,
+      displayCycle: `${monthLabel} (Forecast)`,
+      dueDate: `${shortMonths[mIdx]} 25, ${y} (Est.)`,
+      baseAmount: Math.round(nbeNextForecast * 100) / 100
+    };
+  }
+
+  return {
+    amountDue: computeRemainingCardDue(nbeActiveShareDue, ccPaidThisMonth, nbePaymentStatus),
+    isForecast: false,
+    displayCycle: nbeActiveCycle,
+    dueDate: nbeDueDate,
+    baseAmount: Math.round(nbeActiveShareDue * 100) / 100
   };
 }
 
@@ -593,6 +635,7 @@ if (typeof module !== "undefined" && module.exports) {
     computeRemainingCardDue,
     computeCalibratedAnchor,
     computeMonthlySummary,
+    computeEffectiveCardDue,
     shouldAutoRollDashboardMonth,
     getNextEmptyLedgerRow_,
     getMasterSpreadsheet_,

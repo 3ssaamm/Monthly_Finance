@@ -488,9 +488,11 @@ function setupDashboardSheet_(sheet) {
   sheet.getRange("L18:N18").merge().setValue("Breakdown & Notes");
   sheet.getRange("I18:N18").setFontWeight("bold").setFontSize(9).setBackground(C.PRIMARY_LIGHT).setFontColor(C.PRIMARY_DARK).setVerticalAlignment("middle");
 
+  const nbeCycleMonthFormula = 'IF(ISNUMBER(\'_NBE_Cache\'!B2),TEXT(\'_NBE_Cache\'!B2,"yyyy-mm"),IFERROR(TEXT(DATEVALUE(\'_NBE_Cache\'!B2),"yyyy-mm"),""))';
+  const isForecastModeFormula = `AND(${nbeCycleMonthFormula}<>"",${nbeCycleMonthFormula}<$G$3,'_NBE_Cache'!B8>0)`;
   const cardRows = [
-    ["Active Billing Cycle", "='_NBE_Cache'!B2", '=IF(J20<=0.01,"✅ Mido Paid",\'_NBE_Cache\'!B5)', '="Statement: "&TEXT(\'_NBE_Cache\'!B3,"yyyy-mm-dd")&"  •  Synced: "&TEXT(\'_NBE_Cache\'!B10,"mmm d, hh:mm")'],
-    ["Mido Share Due Now", '=IF(ISNUMBER(SEARCH("Paid",\'_NBE_Cache\'!B5)),0,MAX(0,\'_NBE_Cache\'!B7-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment")))', "='_NBE_Cache'!B4", '=IF(J20<=0.01,"✅ Settled (original share EGP "&TEXT(\'_NBE_Cache\'!B7,"#,##0.00")&")","⏳ Remaining of EGP "&TEXT(\'_NBE_Cache\'!B7,"#,##0.00")&" share")'],
+    ["Active Billing Cycle", "='_NBE_Cache'!B2", `=IF(${isForecastModeFormula},"🔮 Forecast Mode",IF(J20<=0.01,"✅ Mido Paid",'_NBE_Cache'!B5))`, '="Statement: "&TEXT(\'_NBE_Cache\'!B3,"yyyy-mm-dd")&"  •  Synced: "&TEXT(\'_NBE_Cache\'!B10,"mmm d, hh:mm")'],
+    ["Mido Share Due Now", `=IF(${isForecastModeFormula},MAX(0,'_NBE_Cache'!B8-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment")),IF(ISNUMBER(SEARCH("Paid",'_NBE_Cache'!B5)),0,MAX(0,'_NBE_Cache'!B7-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment"))))`, `=IF(${isForecastModeFormula},"Est. (Due ~25th)",'_NBE_Cache'!B4)`, `=IF(${isForecastModeFormula},"🔮 Statement pending — showing "&D3&" forecast (EGP "&TEXT('_NBE_Cache'!B8,"#,##0.00")&")",IF(J20<=0.01,"✅ Settled (original share EGP "&TEXT('_NBE_Cache'!B7,"#,##0.00")&")","⏳ Remaining of EGP "&TEXT('_NBE_Cache'!B7,"#,##0.00")&" share"))`],
     ["Mido Next Cycle Forecast", "='_NBE_Cache'!B8", "Next Cycle Est.", "Estimated Mido purchases + installments next month"],
     ["Full Bank Closing Bill", "='_NBE_Cache'!B6", '="Family: EGP "&TEXT(\'_NBE_Cache\'!B9,"#,##0.00")', '="Full NBE statement (Mido "&TEXT(IF(J22>0,\'_NBE_Cache\'!B7/J22,0),"0.0%")&"  •  Family "&TEXT(IF(J22>0,\'_NBE_Cache\'!B9/J22,0),"0.0%")&")"']
   ];
@@ -743,4 +745,22 @@ function ensureCurrentMonthOnDashboard_(optSs) {
   }
 
   return { rolled: false, monthKey: currentMonthKey };
+}
+
+function ensureDashboardCardForecastFormula_(optSs) {
+  const ss = optSs || getMasterSpreadsheet_();
+  const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
+  if (!dash) return false;
+  const curJ20 = String(dash.getRange("J20").getFormula() || "");
+  if (curJ20.indexOf("'_NBE_Cache'!B8") !== -1) return false;
+
+  const nbeCycleMonthFormula = 'IF(ISNUMBER(\'_NBE_Cache\'!B2),TEXT(\'_NBE_Cache\'!B2,"yyyy-mm"),IFERROR(TEXT(DATEVALUE(\'_NBE_Cache\'!B2),"yyyy-mm"),""))';
+  const isForecastModeFormula = `AND(${nbeCycleMonthFormula}<>"",${nbeCycleMonthFormula}<$G$3,'_NBE_Cache'!B8>0)`;
+
+  dash.getRange("K19").setFormula(`=IF(${isForecastModeFormula},"🔮 Forecast Mode",IF(J20<=0.01,"✅ Mido Paid",'_NBE_Cache'!B5))`);
+  dash.getRange("J20").setFormula(`=IF(${isForecastModeFormula},MAX(0,'_NBE_Cache'!B8-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment")),IF(ISNUMBER(SEARCH("Paid",'_NBE_Cache'!B5)),0,MAX(0,'_NBE_Cache'!B7-SUMIFS(Transactions!$F$2:$F,Transactions!$C$2:$C,$G$3,Transactions!$D$2:$D,"CC Bill Payment"))))`);
+  dash.getRange("K20").setFormula(`=IF(${isForecastModeFormula},"Est. (Due ~25th)",'_NBE_Cache'!B4)`);
+  dash.getRange("L20").setFormula(`=IF(${isForecastModeFormula},"🔮 Statement pending — showing "&D3&" forecast (EGP "&TEXT('_NBE_Cache'!B8,"#,##0.00")&")",IF(J20<=0.01,"✅ Settled (original share EGP "&TEXT('_NBE_Cache'!B7,"#,##0.00")&")","⏳ Remaining of EGP "&TEXT('_NBE_Cache'!B7,"#,##0.00")&" share"))`);
+  SpreadsheetApp.flush();
+  return true;
 }

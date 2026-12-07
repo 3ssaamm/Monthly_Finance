@@ -4,7 +4,9 @@
 
 function onOpen() {
   try {
-    ensureCurrentMonthOnDashboard_(SpreadsheetApp.getActiveSpreadsheet());
+    const activeSs = SpreadsheetApp.getActiveSpreadsheet();
+    ensureCurrentMonthOnDashboard_(activeSs);
+    ensureDashboardCardForecastFormula_(activeSs);
   } catch (_) {}
   const ui = SpreadsheetApp.getUi();
   ui.createMenu("💰 Personal Finance")
@@ -112,6 +114,7 @@ function menuRunMigration() {
 function dailyAutoSyncAndAlerts() {
   const ss = getMasterSpreadsheet_();
   ensureCurrentMonthOnDashboard_(ss);
+  ensureDashboardCardForecastFormula_(ss);
   syncFromNbeCreditCard(ss);
   checkAndSendBudgetAlerts(ss, null, false);
 }

@@ -12,6 +12,7 @@ const {
   computeRemainingCardDue,
   computeCalibratedAnchor,
   computeMonthlySummary,
+  computeEffectiveCardDue,
   shouldAutoRollDashboardMonth
 } = require("../src/Config");
 
@@ -131,6 +132,8 @@ assert.ok(docsHtml.indexOf("ccQuickAmounts") !== -1, "docs/index.html must inclu
 assert.ok(docsHtml.indexOf("submitReconcile") !== -1, "docs/index.html must include wallet reconciliation control");
 assert.ok(docsHtml.indexOf("visibilitychange") !== -1, "docs/index.html must refresh state on visibilitychange");
 assert.ok(docsHtml.indexOf("browserMonthKey") !== -1, "docs/index.html must guard stale-month localStorage cache");
+assert.ok(docsHtml.indexOf("kpiCardLabel") !== -1, "docs/index.html must include kpiCardLabel");
+assert.ok(docsHtml.indexOf("Mido NBE Card (Est.)") !== -1, "docs/index.html must include Forecast KPI label");
 
 // 6. Live Card Due & Bank/Cash Opening Anchor Calibration
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "⏳ Pending Payment"), 8729.16);
@@ -140,7 +143,7 @@ assert.strictEqual(computeRemainingCardDue(8729.16, 32618.95, "⏳ Pending Payme
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "✅ Paid"), 0);
 assert.strictEqual(computeCalibratedAnchor(-35019.42, 20280.16, 627.78), -54671.8);
 
-// 7. Date-aware monthly summary & auto-rollover checks
+// 7. Date-aware monthly summary, forecast card fallback & auto-rollover checks
 const mixedRows = [
   ["1", "2026-11-28", "2026-11", "Expense", "Food", 500],
   ["2", "2026-11-30", "2026-11", "Income", "Salary / Income", 20500],
@@ -154,9 +157,60 @@ const mixedRows = [
 const decSummary = computeMonthlySummary(mixedRows, "2026-12");
 assert.strictEqual(decSummary.totalIncome, 22000);
 assert.strictEqual(decSummary.totalSpend, 185);
+assert.strictEqual(decSummary.ccBillPaid, 1000);
 assert.deepStrictEqual(decSummary.spentByCategory, { Food: 100, Transportation: 85 });
+
+const decForecast = computeEffectiveCardDue({
+  activeMonthKey: "2026-12",
+  nbeActiveCycle: "November 2026",
+  nbeDueDate: "Nov 27, 2026",
+  nbePaymentStatus: "⏳ Pending Payment",
+  nbeActiveShareDue: 8729.16,
+  nbeNextForecast: 8922.96,
+  ccPaidThisMonth: 0
+});
+assert.deepStrictEqual(decForecast, {
+  amountDue: 8922.96,
+  isForecast: true,
+  displayCycle: "December 2026 (Forecast)",
+  dueDate: "Dec 25, 2026 (Est.)",
+  baseAmount: 8922.96
+});
+
+const decPartial = computeEffectiveCardDue({
+  activeMonthKey: "2026-12",
+  nbeActiveCycle: "November 2026",
+  nbeNextForecast: 8922.96,
+  ccPaidThisMonth: 2000
+});
+assert.strictEqual(decPartial.amountDue, 6922.96);
+assert.strictEqual(decPartial.isForecast, true);
+
+const decFinalized = computeEffectiveCardDue({
+  activeMonthKey: "2026-12",
+  nbeActiveCycle: "December 2026",
+  nbeDueDate: "Dec 25, 2026",
+  nbePaymentStatus: "⏳ Pending Payment",
+  nbeActiveShareDue: 9100,
+  nbeNextForecast: 5000,
+  ccPaidThisMonth: 0
+});
+assert.strictEqual(decFinalized.amountDue, 9100);
+assert.strictEqual(decFinalized.isForecast, false);
+
+const decFinalPaid = computeEffectiveCardDue({
+  activeMonthKey: "2026-12",
+  nbeActiveCycle: "December 2026",
+  nbePaymentStatus: "✅ Paid",
+  nbeActiveShareDue: 9100,
+  nbeNextForecast: 5000,
+  ccPaidThisMonth: 0
+});
+assert.strictEqual(decFinalPaid.amountDue, 0);
+assert.strictEqual(decFinalPaid.isForecast, false);
+
 assert.strictEqual(shouldAutoRollDashboardMonth("2026-11", "2026-12"), true);
 assert.strictEqual(shouldAutoRollDashboardMonth("", "2026-12"), true);
 assert.strictEqual(shouldAutoRollDashboardMonth("2026-12", "2026-12"), false);
 
-console.log("48 assertions passed (formulas, wallet recon, payload norm, card due, monthly summary, auto-roll & PWA build).");
+console.log("56 assertions passed (formulas, wallet recon, payload norm, card forecast, summary, auto-roll & PWA build).");

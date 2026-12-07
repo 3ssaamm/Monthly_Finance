@@ -126,11 +126,26 @@ function apiGetDashboardState(key, isSidebar) {
   assertWebAppAuth_(key, isSidebar);
   const ss = getMasterSpreadsheet_();
   try { ensureCurrentMonthOnDashboard_(ss); } catch (_) {}
+  try { ensureDashboardCardForecastFormula_(ss); } catch (_) {}
   const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
+  const cacheSheet = ss.getSheetByName(PF_CONFIG.SHEETS.NBE_CACHE);
   const cfg = readBudgetsConfigFromSheet_(ss);
 
-  const currentMonthKey = Utilities.formatDate(new Date(), PF_CONFIG.TIMEZONE, "yyyy-MM");
+  const now = new Date();
+  const todayIso = Utilities.formatDate(now, PF_CONFIG.TIMEZONE, "yyyy-MM-dd");
+  const currentMonthKey = todayIso.slice(0, 7);
   const activeMonthKey = currentMonthKey;
+
+  if (cacheSheet) {
+    try {
+      const lastRaw = cacheSheet.getRange("B10").getValue();
+      const lastIso = formatDateIso(parseDateStrict(lastRaw, PF_CONFIG.TIMEZONE)) ||
+        String(cacheSheet.getRange("B10").getDisplayValue() || "").trim().slice(0, 10);
+      if (lastIso !== todayIso) {
+        syncFromNbeCreditCard(ss);
+      }
+    } catch (_) {}
+  }
 
   const monthlySummary = getMonthlySummaryForMonth_(ss, activeMonthKey);
   const spentByCat = monthlySummary.spentByCategory;
@@ -141,22 +156,52 @@ function apiGetDashboardState(key, isSidebar) {
   let expectedCash = 0;
   let actualBank = 0;
   let actualCash = 0;
-  let midoCardDue = 0;
-  let nbeTotalBill = 0;
-  let nbeCycle = "";
-  let nbeDueDate = "";
-  const totalIncome = monthlySummary.totalIncome;
-  const totalSpend = monthlySummary.totalSpend;
   if (dash) {
     expectedBank = Number(dash.getRange("K10").getValue() || 0);
     expectedCash = Number(dash.getRange("K11").getValue() || 0);
     actualBank = Number(dash.getRange("L10").getValue() || 0);
     actualCash = Number(dash.getRange("L11").getValue() || 0);
-    nbeCycle = String(dash.getRange("J19").getDisplayValue() || "").trim();
-    midoCardDue = Number(dash.getRange("J20").getValue() || 0);
-    nbeDueDate = String(dash.getRange("K20").getDisplayValue() || "").trim();
-    nbeTotalBill = Number(dash.getRange("J22").getValue() || 0);
   }
+
+  let rawCycle = "";
+  let rawDueDate = "";
+  let rawStatus = "";
+  let nbeTotalBill = 0;
+  let rawActiveDue = 0;
+  let nbeNextForecast = 0;
+  if (cacheSheet) {
+    const cVals = cacheSheet.getRange("B2:B8").getValues();
+    const cDisp = cacheSheet.getRange("B2:B5").getDisplayValues();
+    rawCycle = formatMonthYear(cVals[0][0], PF_CONFIG.TIMEZONE) || String(cDisp[0][0] || "").trim();
+    rawDueDate = formatHumanDate(cVals[2][0], PF_CONFIG.TIMEZONE) || String(cDisp[2][0] || "").trim();
+    rawStatus = String(cDisp[3][0] || "").trim();
+    nbeTotalBill = Number(cVals[4][0] || 0);
+    rawActiveDue = Number(cVals[5][0] || 0);
+    nbeNextForecast = Number(cVals[6][0] || 0);
+  } else if (dash) {
+    rawCycle = String(dash.getRange("J19").getDisplayValue() || "").trim();
+    rawDueDate = String(dash.getRange("K20").getDisplayValue() || "").trim();
+    rawActiveDue = Number(dash.getRange("J20").getValue() || 0);
+    nbeTotalBill = Number(dash.getRange("J22").getValue() || 0);
+    nbeNextForecast = Number(dash.getRange("J21").getValue() || 0);
+  }
+
+  const cardInfo = computeEffectiveCardDue({
+    activeMonthKey,
+    nbeActiveCycle: rawCycle,
+    nbeDueDate: rawDueDate,
+    nbePaymentStatus: rawStatus,
+    nbeActiveShareDue: rawActiveDue,
+    nbeNextForecast,
+    ccPaidThisMonth: monthlySummary.ccBillPaid
+  });
+  const midoCardDue = cardInfo.amountDue;
+  const midoCardIsForecast = cardInfo.isForecast;
+  const nbeCycle = cardInfo.displayCycle;
+  const nbeDueDate = cardInfo.dueDate;
+  if (midoCardIsForecast) nbeTotalBill = 0;
+  const totalIncome = monthlySummary.totalIncome;
+  const totalSpend = monthlySummary.totalSpend;
 
   const loanSheet = ss.getSheetByName(PF_CONFIG.SHEETS.LOANS);
   const people = [];
@@ -198,7 +243,9 @@ function apiGetDashboardState(key, isSidebar) {
     actualBank,
     actualCash,
     midoCardDue,
+    midoCardIsForecast,
     nbeTotalBill,
+    nbeNextForecast,
     nbeCycle,
     nbeDueDate,
     categories: PF_CONFIG.CATEGORIES,
