@@ -111,6 +111,7 @@ function buildMidoNbeSyncRows(params) {
     const desc = String(r[2] || "").trim();
     const amount = parseNbeMoneyCell_(r[4]);
     if (amount === 0) continue;
+    if (/cash\s*advance|card\s*transfer|cc\s*cash\s*out|self\s*transfer|to\s*bank|to\s*cash/i.test(desc)) continue;
 
     const rowId = String(r[6] || "").trim() || `${isoDate}_${amount.toFixed(2)}_${desc.slice(0, 18)}`;
     const sourceId = `NBE-TX-${rowId}`;

@@ -406,6 +406,12 @@
             autoFilledCcValue = formatted;
           }
         }
+      } else if (selectedType === "CC Cash Advance") {
+        showCat = false;
+        availableWallets = ["Bank / InstaPay", "Cash"];
+        if (selectedWallet === "NBE Credit Card") selectedWallet = "Bank / InstaPay";
+        hint = "Adds borrowed NBE Card funds to your Bank or Cash (Transfer: does not count as income or spending). Label it 'Cash Advance' in NBE sheet so it is not counted as an expense.";
+        placeholder = "e.g. NBE Card Cash Advance (optional)";
       } else if (selectedType === "Income") {
         showCat = false;
         availableWallets = ["Bank / InstaPay", "Cash"];
@@ -458,7 +464,7 @@
 
       const availableWallets = updateTxFieldVisibility(s);
 
-      renderChips("typeChips", ["Expense", "Income", "Reimbursement", "Cash Withdrawal", "Bank Deposit", "CC Bill Payment"], selectedType, v => {
+      renderChips("typeChips", ["Expense", "Income", "Reimbursement", "Cash Withdrawal", "Bank Deposit", "CC Bill Payment", "CC Cash Advance"], selectedType, v => {
         selectedType = v;
         renderState(state);
       });
@@ -610,6 +616,8 @@
             showToast(`✅ Moved ${fmt(res.amount)} from Cash → Bank / InstaPay.`, "ok");
           } else if (res.type === "CC Bill Payment") {
             showToast(`✅ Logged ${fmt(res.amount)} NBE Card bill payment from ${res.wallet}.`, "ok");
+          } else if (res.type === "CC Cash Advance") {
+            showToast(`✅ Added ${fmt(res.amount)} CC Cash Advance to ${res.wallet}.`, "ok");
           } else if (res.type === "Income") {
             showToast(`✅ Added ${fmt(res.amount)} income to ${res.wallet}.`, "ok");
           } else if (res.catStatus && res.catStatus.severity === "over") {

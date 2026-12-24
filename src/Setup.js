@@ -430,6 +430,7 @@ function setupDashboardSheet_(sheet) {
     "='_Archive_Store'!B2" +
     '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Income",Transactions!$G$2:$G,"Bank / InstaPay")' +
     '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Reimbursement",Transactions!$G$2:$G,"Bank / InstaPay")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Cash Advance",Transactions!$G$2:$G,"Bank / InstaPay")' +
     '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Bank Deposit")' +
     '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Expense",Transactions!$G$2:$G,"Bank / InstaPay")' +
     '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Bill Payment",Transactions!$G$2:$G,"Bank / InstaPay")' +
@@ -443,6 +444,7 @@ function setupDashboardSheet_(sheet) {
     "='_Archive_Store'!B3" +
     '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Income",Transactions!$G$2:$G,"Cash")' +
     '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Reimbursement",Transactions!$G$2:$G,"Cash")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Cash Advance",Transactions!$G$2:$G,"Cash")' +
     '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Cash Withdrawal")' +
     '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Expense",Transactions!$G$2:$G,"Cash")' +
     '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Bill Payment",Transactions!$G$2:$G,"Cash")' +
@@ -837,6 +839,52 @@ function ensureGam3eyaAsset_(optSs) {
     dash.setConditionalFormatRules(existingRules);
   }
 
+  SpreadsheetApp.flush();
+  return true;
+}
+
+function ensureCcCashAdvanceSupport_(optSs) {
+  const ss = optSs || getMasterSpreadsheet_();
+  const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
+  const txSheet = ss.getSheetByName(PF_CONFIG.SHEETS.TRANSACTIONS);
+  if (!dash) return false;
+  const curK10 = String(dash.getRange("K10").getFormula() || "");
+  if (curK10.indexOf("CC Cash Advance") !== -1) return false;
+
+  const bankExpectedFormula =
+    "='_Archive_Store'!B2" +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Income",Transactions!$G$2:$G,"Bank / InstaPay")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Reimbursement",Transactions!$G$2:$G,"Bank / InstaPay")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Cash Advance",Transactions!$G$2:$G,"Bank / InstaPay")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Bank Deposit")' +
+    '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Expense",Transactions!$G$2:$G,"Bank / InstaPay")' +
+    '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Bill Payment",Transactions!$G$2:$G,"Bank / InstaPay")' +
+    '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Cash Withdrawal")' +
+    '+SUMIFS(\'Loans & People\'!$E$17:$E,\'Loans & People\'!$D$17:$D,"Repaid to Me",\'Loans & People\'!$F$17:$F,"Bank / InstaPay")' +
+    '-SUMIFS(\'Loans & People\'!$E$17:$E,\'Loans & People\'!$D$17:$D,"Lent / Paid for Them",\'Loans & People\'!$F$17:$F,"Bank / InstaPay")' +
+    '+SUMIFS(\'Investments\'!$E$13:$E,\'Investments\'!$D$13:$D,"Withdrawal",\'Investments\'!$F$13:$F,"Bank / InstaPay")' +
+    '-SUMIFS(\'Investments\'!$E$13:$E,\'Investments\'!$D$13:$D,"Deposit",\'Investments\'!$F$13:$F,"Bank / InstaPay")';
+
+  const cashExpectedFormula =
+    "='_Archive_Store'!B3" +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Income",Transactions!$G$2:$G,"Cash")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Reimbursement",Transactions!$G$2:$G,"Cash")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Cash Advance",Transactions!$G$2:$G,"Cash")' +
+    '+SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Cash Withdrawal")' +
+    '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Expense",Transactions!$G$2:$G,"Cash")' +
+    '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"CC Bill Payment",Transactions!$G$2:$G,"Cash")' +
+    '-SUMIFS(Transactions!$F$2:$F,Transactions!$D$2:$D,"Bank Deposit")' +
+    '+SUMIFS(\'Loans & People\'!$E$17:$E,\'Loans & People\'!$D$17:$D,"Repaid to Me",\'Loans & People\'!$F$17:$F,"Cash")' +
+    '-SUMIFS(\'Loans & People\'!$E$17:$E,\'Loans & People\'!$D$17:$D,"Lent / Paid for Them",\'Loans & People\'!$F$17:$F,"Cash")' +
+    '+SUMIFS(\'Investments\'!$E$13:$E,\'Investments\'!$D$13:$D,"Withdrawal",\'Investments\'!$F$13:$F,"Cash")' +
+    '-SUMIFS(\'Investments\'!$E$13:$E,\'Investments\'!$D$13:$D,"Deposit",\'Investments\'!$F$13:$F,"Cash")';
+
+  dash.getRange("K10").setFormula(bankExpectedFormula);
+  dash.getRange("K11").setFormula(cashExpectedFormula);
+  if (txSheet) {
+    const typeRule = SpreadsheetApp.newDataValidation().requireValueInList(PF_CONFIG.TX_TYPES, true).setAllowInvalid(false).build();
+    txSheet.getRange("D2:D1000").setDataValidation(typeRule);
+  }
   SpreadsheetApp.flush();
   return true;
 }

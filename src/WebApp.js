@@ -128,6 +128,7 @@ function apiGetDashboardState(key, isSidebar) {
   try { ensureCurrentMonthOnDashboard_(ss); } catch (_) {}
   try { ensureDashboardCardForecastFormula_(ss); } catch (_) {}
   try { ensureGam3eyaAsset_(ss); } catch (_) {}
+  try { ensureCcCashAdvanceSupport_(ss); } catch (_) {}
   const dash = ss.getSheetByName(PF_CONFIG.SHEETS.DASHBOARD);
   const cacheSheet = ss.getSheetByName(PF_CONFIG.SHEETS.NBE_CACHE);
   const cfg = readBudgetsConfigFromSheet_(ss);
@@ -264,6 +265,7 @@ function apiLogTransaction(payload) {
   assertWebAppAuth_(payload.key, Boolean(payload.isSidebar));
 
   const ss = getMasterSpreadsheet_();
+  try { ensureCcCashAdvanceSupport_(ss); } catch (_) {}
   const txSheet = ss.getSheetByName(PF_CONFIG.SHEETS.TRANSACTIONS);
   if (!txSheet) throw new Error("Transactions sheet not found.");
 

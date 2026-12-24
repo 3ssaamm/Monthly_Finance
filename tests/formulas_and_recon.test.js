@@ -136,6 +136,7 @@ assert.ok(docsHtml.indexOf("kpiCardLabel") !== -1, "docs/index.html must include
 assert.ok(docsHtml.indexOf("Mido NBE Card (Est.)") !== -1, "docs/index.html must include Forecast KPI label");
 assert.ok(docsHtml.indexOf("Gam3eya") !== -1, "docs/index.html must include Gam3eya asset");
 assert.ok(docsHtml.indexOf("invGam3eyaHint") !== -1, "docs/index.html must include Gam3eya helper banner");
+assert.ok(docsHtml.indexOf("CC Cash Advance") !== -1, "docs/index.html must include CC Cash Advance chip");
 
 // 6. Live Card Due & Bank/Cash Opening Anchor Calibration
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "⏳ Pending Payment"), 8729.16);
@@ -231,4 +232,37 @@ const gamRecon = computeWalletBalances({
 assert.strictEqual(gamRecon.expectedBank, 18000);
 assert.strictEqual(gamRecon.expectedCash, 0);
 
-console.log("61 assertions passed (formulas, wallet recon, payload norm, card forecast, summary, Gam3eya & PWA build).");
+// 9. CC Cash Advance normalization, wallet credit & zero budget/income impact
+const ccAdv = normalizeTransactionPayload({ type: "CC Cash Advance", category: "Food", wallet: "NBE Credit Card" });
+assert.deepStrictEqual(ccAdv, {
+  type: "CC Cash Advance",
+  category: "Transfer",
+  wallet: "Bank / InstaPay",
+  details: "NBE Credit Card Cash Advance",
+  affectsBudget: false
+});
+const ccAdvCash = normalizeTransactionPayload({ type: "CC Cash Advance", wallet: "Cash", details: "ATM Cash Advance" });
+assert.strictEqual(ccAdvCash.wallet, "Cash");
+assert.strictEqual(ccAdvCash.details, "ATM Cash Advance");
+
+const advRecon = computeWalletBalances({
+  bankAnchor: 1000,
+  cashAnchor: 200,
+  transactions: [
+    { type: "CC Cash Advance", wallet: "Bank / InstaPay", amount: 3000 },
+    { type: "CC Cash Advance", wallet: "Cash", amount: 500 }
+  ],
+  loans: [],
+  investments: []
+});
+assert.strictEqual(advRecon.expectedBank, 4000);
+assert.strictEqual(advRecon.expectedCash, 700);
+
+const advSummary = computeMonthlySummary([
+  ["1", "2026-12-24", "2026-12", "CC Cash Advance", "Transfer", 3000]
+], "2026-12");
+assert.strictEqual(advSummary.totalIncome, 0);
+assert.strictEqual(advSummary.totalSpend, 0);
+assert.deepStrictEqual(advSummary.spentByCategory, {});
+
+console.log("70 assertions passed (formulas, wallet recon, payload norm, card forecast, summary, Gam3eya, CC Cash Advance & PWA build).");

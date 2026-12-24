@@ -8,6 +8,7 @@ function onOpen() {
     ensureCurrentMonthOnDashboard_(activeSs);
     ensureDashboardCardForecastFormula_(activeSs);
     ensureGam3eyaAsset_(activeSs);
+    ensureCcCashAdvanceSupport_(activeSs);
   } catch (_) {}
   const ui = SpreadsheetApp.getUi();
   ui.createMenu("💰 Personal Finance")
@@ -117,6 +118,7 @@ function dailyAutoSyncAndAlerts() {
   ensureCurrentMonthOnDashboard_(ss);
   ensureDashboardCardForecastFormula_(ss);
   ensureGam3eyaAsset_(ss);
+  ensureCcCashAdvanceSupport_(ss);
   syncFromNbeCreditCard(ss);
   checkAndSendBudgetAlerts(ss, null, false);
 }

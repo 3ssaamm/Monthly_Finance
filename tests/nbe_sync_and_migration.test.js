@@ -95,13 +95,15 @@ assert.strictEqual(syncedWithDateStart[0].wallet, "NBE Credit Card");
 const syncedWithSerialStart = buildMidoNbeSyncRows({
   txRows: [
     ["#", "Date", "Desc", "Payer", "Amount", "", "_Row_ID"],
-    ["376", "Thursday, November 26, 2026", "Amazon (coffee)", "Mido", 206.99, "", "T-00378"]
+    ["376", "Thursday, November 26, 2026", "Amazon (coffee)", "Mido", 206.99, "", "T-00378"],
+    ["377", "Thursday, December 24, 2026", "Cash Advance to Bank", "Mido", 3000, "", "T-00379"]
   ],
   instRows: [],
   existingSourceIds: new Set(),
   syncStartMonth: 46327,
-  activeCycleMonthKey: "2026-11"
+  activeCycleMonthKey: "2026-12"
 });
 assert.strictEqual(syncedWithSerialStart.length, 1);
+assert.strictEqual(syncedWithSerialStart[0].sourceId, "NBE-TX-T-00378");
 
-console.log("29 assertions passed (NBE sync & migration).");
+console.log("30 assertions passed (NBE sync & migration).");

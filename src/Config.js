@@ -84,7 +84,8 @@ const PF_CONFIG = {
     "Reimbursement",
     "Cash Withdrawal",
     "Bank Deposit",
-    "CC Bill Payment"
+    "CC Bill Payment",
+    "CC Cash Advance"
   ],
   WALLETS: [
     "Bank / InstaPay",
@@ -397,7 +398,7 @@ function computeWalletBalances(params) {
     const type = String(tx.type || "").trim();
     const wallet = String(tx.wallet || "").trim();
 
-    if (type === "Income" || type === "Reimbursement") {
+    if (type === "Income" || type === "Reimbursement" || type === "CC Cash Advance") {
       if (wallet === "Bank / InstaPay") bankDelta += amt;
       else if (wallet === "Cash") cashDelta += amt;
     } else if (type === "Expense" || type === "CC Bill Payment") {
@@ -473,6 +474,15 @@ function normalizeTransactionPayload(payload) {
       category: "Transfer",
       wallet: rawWallet === "Cash" ? "Cash" : "Bank / InstaPay",
       details: rawDetails || "NBE Credit Card Bill Payment",
+      affectsBudget: false
+    };
+  }
+  if (type === "CC Cash Advance") {
+    return {
+      type,
+      category: "Transfer",
+      wallet: rawWallet === "Cash" ? "Cash" : "Bank / InstaPay",
+      details: rawDetails || "NBE Credit Card Cash Advance",
       affectsBudget: false
     };
   }
