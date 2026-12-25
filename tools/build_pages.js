@@ -33,9 +33,9 @@ function buildAppleTouchIconPng(size) {
   const h = size;
   const raw = Buffer.alloc(h * (1 + w * 4));
 
-  const bgR = 0x1b, bgG = 0x5e, bgB = 0x20;
-  const fgR = 0xff, fgG = 0xff, fgB = 0xff;
-  const accR = 0xc8, accG = 0xe6, accB = 0xc9;
+  const bgR = 0x1e, bgG = 0x4d, bgB = 0x3b;
+  const fgR = 0xfa, fgG = 0xf7, fgB = 0xf2;
+  const accR = 0xd6, accG = 0xe3, accB = 0xdc;
 
   function inRoundedRect(x, y, rx, ry, rw, rh, rad) {
     if (x < rx || x >= rx + rw || y < ry || y >= ry + rh) return false;
@@ -52,9 +52,9 @@ function buildAppleTouchIconPng(size) {
     for (let x = 0; x < w; x++) {
       let r = bgR, g = bgG, b = bgB;
 
-      // Subtle darker emerald outer frame border
+      // Subtle darker pine outer frame border
       if (!inRoundedRect(x, y, 6, 6, w - 12, h - 12, 30)) {
-        r = 0x14; g = 0x48; b = 0x18;
+        r = 0x16; g = 0x3b; b = 0x2d;
       }
 
       // Main white wallet card body (36..144 x 48..132)
@@ -142,8 +142,8 @@ function build() {
     '  <base target="_top">',
     [
       '  <meta charset="utf-8">',
-      '  <title>Personal Financials — Quick Entry</title>',
-      '  <meta name="theme-color" content="#1b5e20">',
+      '  <title>Personal Financials: Quick Entry</title>',
+      '  <meta name="theme-color" content="#1e4d3b">',
       '  <link rel="manifest" href="./manifest.json">',
       '  <link rel="apple-touch-icon" href="./apple-touch-icon.png">',
       '  <link rel="icon" type="image/svg+xml" href="./icon.svg">'
@@ -217,8 +217,8 @@ function build() {
     short_name: "Financials",
     start_url: "./",
     display: "standalone",
-    background_color: "#f6f8f7",
-    theme_color: "#1b5e20",
+    background_color: "#faf7f2",
+    theme_color: "#1e4d3b",
     icons: [
       { src: "./icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "./apple-touch-icon.png", sizes: "180x180", type: "image/png" }
@@ -228,11 +228,11 @@ function build() {
 
   const svg = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">',
-    '  <rect width="180" height="180" rx="38" fill="#1b5e20"/>',
-    '  <rect x="36" y="48" width="108" height="84" rx="16" fill="#ffffff"/>',
-    '  <rect x="48" y="60" width="84" height="14" rx="6" fill="#c8e6c9"/>',
-    '  <circle cx="122" cy="96" r="14" fill="#1b5e20"/>',
-    '  <circle cx="122" cy="96" r="7" fill="#ffffff"/>',
+    '  <rect width="180" height="180" rx="38" fill="#1e4d3b"/>',
+    '  <rect x="36" y="48" width="108" height="84" rx="16" fill="#faf7f2"/>',
+    '  <rect x="48" y="60" width="84" height="14" rx="6" fill="#d6e3dc"/>',
+    '  <circle cx="122" cy="96" r="14" fill="#1e4d3b"/>',
+    '  <circle cx="122" cy="96" r="7" fill="#faf7f2"/>',
     '</svg>'
   ].join("\n") + "\n";
   fs.writeFileSync(path.join(DOCS_DIR, "icon.svg"), svg, "utf8");

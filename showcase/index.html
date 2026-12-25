@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PocketLedger: Interactive Finance System Showcase</title>
+  <meta name="description" content="Interactive sandbox for PocketLedger: a formula-first personal finance command center paired with a mobile quick-entry PWA.">
+  <meta name="theme-color" content="#1e4d3b">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("pl_theme");
+        if (saved === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <div class="brand-group">
+        <h1 class="brand-title">PocketLedger</h1>
+        <span class="brand-sub">Interactive Sandbox (Sample USD Data)</span>
+      </div>
+      <div class="header-controls">
+        <label for="monthSelect" class="hidden">Active Month</label>
+        <select id="monthSelect" class="ctrl-select" aria-label="Select active month">
+          <option value="2026-10">October 2026</option>
+          <option value="2026-11">November 2026</option>
+          <option value="2026-12" selected>December 2026</option>
+        </select>
+        <button type="button" id="resetDemoBtn" class="ctrl-btn">Reset Demo</button>
+        <button type="button" id="themeToggleBtn" class="ctrl-btn" aria-label="Toggle dark mode">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- Guided Interactive Scenarios -->
+    <section class="scenario-bar" aria-label="Interactive edge-case scenarios">
+      <span class="scenario-label">Try a scenario:</span>
+      <div class="scenario-list">
+        <button type="button" class="scenario-btn" data-scenario="split-dinner">Split Dinner + Alert</button>
+        <button type="button" class="scenario-btn" data-scenario="cc-advance">CC Cash Advance</button>
+        <button type="button" class="scenario-btn" data-scenario="anchor-reconcile">Anchor Reconcile</button>
+        <button type="button" class="scenario-btn" data-scenario="circle-payout">Savings Circle Payout</button>
+        <button type="button" class="scenario-btn" data-scenario="toggle-forecast">Toggle Card Forecast</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      <span id="toastText"></span>
+      <button type="button" id="toastAction" class="toast-action hidden"></button>
+    </div>
+
+    <!-- Mobile View Switcher -->
+    <div class="mobile-view-switch" role="tablist" aria-label="Switch workbench view">
+      <button type="button" role="tab" aria-selected="false" data-mobile-tab="entry">Mobile Entry</button>
+      <button type="button" role="tab" aria-selected="true" data-mobile-tab="dashboard">Command Center</button>
+    </div>
+
+    <!-- Unified Workbench -->
+    <div class="workbench" id="workbench" data-mobile-view="dashboard">
+      <!-- LEFT: Mobile Quick-Entry Simulator -->
+      <aside class="phone-frame" aria-label="Mobile quick-entry simulator">
+        <div class="phone-topbar">
+          <h2 class="phone-title">Quick Entry PWA</h2>
+          <span class="phone-tag tnum" id="phoneMonthTag">2026-12</span>
+        </div>
+        <div class="phone-body">
+          <div class="phone-kpis">
+            <div class="phone-kpi" id="kpiBoxBank">
+              <div class="lbl">Expected Checking</div>
+              <div class="val" id="phoneKpiBank">$0.00</div>
+            </div>
+            <div class="phone-kpi" id="kpiBoxCash">
+              <div class="lbl">Expected Cash</div>
+              <div class="val" id="phoneKpiCash">$0.00</div>
+            </div>
+            <div class="phone-kpi" id="kpiBoxSpend">
+              <div class="lbl">Month Spend</div>
+              <div class="val" id="phoneKpiSpend">$0.00</div>
+            </div>
+            <div class="phone-kpi" id="kpiBoxCard">
+              <div class="lbl" id="phoneCardLabel">Shared Card Due</div>
+              <div class="val" id="phoneKpiCard">$0.00</div>
+            </div>
+          </div>
+
+          <div class="tablist" role="tablist" aria-label="Quick entry forms" id="phoneTabs">
+            <button type="button" role="tab" aria-selected="true" class="tab-btn" data-phone-tab="log">Log</button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-phone-tab="loan">Loan</button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-phone-tab="invest">Invest</button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-phone-tab="reconcile">Reconcile</button>
+          </div>
+
+          <!-- Phone Panel: Log Transaction -->
+          <div id="phone-panel-log" role="tabpanel" class="panel-body">
+            <form id="txForm">
+              <div class="field">
+                <span class="field-label">Type</span>
+                <div class="chip-group" id="txTypeChips"></div>
+                <div id="txHint" class="hint-box hidden"></div>
+                <div id="ccQuickFill" class="chip-group hidden" style="margin-top:6px;"></div>
+              </div>
+
+              <div class="field" id="txCategoryGroup">
+                <span class="field-label">Category</span>
+                <div class="chip-group" id="txCategoryChips"></div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="txAmount">
+                  <span>Amount (USD): supports math</span>
+                  <span class="math-preview" id="txMathPreview"></span>
+                </label>
+                <input id="txAmount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 48+24.50 or 120" required>
+              </div>
+
+              <div class="field" id="txWalletGroup">
+                <span class="field-label">Wallet</span>
+                <div class="chip-group" id="txWalletChips"></div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="txDetails">Details / Merchant</label>
+                <input id="txDetails" name="details" type="text" placeholder="e.g. Dinner split, Rail pass">
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="txDate">Date</label>
+                <input id="txDate" name="date" type="date" required>
+              </div>
+
+              <button type="submit" class="btn-primary">Save Transaction</button>
+            </form>
+          </div>
+
+          <!-- Phone Panel: Loan -->
+          <div id="phone-panel-loan" role="tabpanel" class="panel-body hidden">
+            <form id="loanForm">
+              <div class="field">
+                <label class="field-label" for="loanPerson">Person</label>
+                <input id="loanPerson" name="person" type="text" list="loanPeopleList" placeholder="Sam, Jordan, Taylor..." required>
+                <datalist id="loanPeopleList"></datalist>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="loanDirection">Direction</label>
+                <select id="loanDirection" name="direction">
+                  <option value="Lent / Paid for Them">Lent / Paid for Them (+ Owed to Me)</option>
+                  <option value="Repaid to Me">Repaid to Me (reduces balance)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="loanAmount">
+                  <span>Amount (USD)</span>
+                  <span class="math-preview" id="loanMathPreview"></span>
+                </label>
+                <input id="loanAmount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 120" required>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="loanWallet">Wallet</label>
+                <select id="loanWallet" name="wallet">
+                  <option value="Checking">Checking</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Shared Card">Shared Card</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="loanNotes">Notes</label>
+                <input id="loanNotes" name="notes" type="text" placeholder="Shared bill or loan memo">
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="loanDate">Date</label>
+                <input id="loanDate" name="date" type="date" required>
+              </div>
+
+              <button type="submit" class="btn-primary">Save Loan Entry</button>
+            </form>
+          </div>
+
+          <!-- Phone Panel: Invest -->
+          <div id="phone-panel-invest" role="tabpanel" class="panel-body hidden">
+            <form id="investForm">
+              <div class="field">
+                <span class="field-label">Asset</span>
+                <div class="chip-group" id="invAssetChips"></div>
+                <div id="invCircleHint" class="hint-box hidden">
+                  Savings Circle balance updates automatically from contributions and payouts. A negative balance shows remaining months owed after taking an early payout.
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="invMode">Action</label>
+                <select id="invMode" name="mode">
+                  <option value="Deposit">Deposit (Checking / Cash to Asset)</option>
+                  <option value="Withdrawal">Withdrawal (Asset to Checking / Cash)</option>
+                  <option id="invOptValueOnly" value="Value Only">Update Market Value Only</option>
+                </select>
+              </div>
+
+              <div id="invTransferFields">
+                <div class="field">
+                  <label class="field-label" for="invAmount">
+                    <span>Transfer Amount (USD)</span>
+                    <span class="math-preview" id="invMathPreview"></span>
+                  </label>
+                  <input id="invAmount" name="amount" type="text" inputmode="decimal" placeholder="e.g. 250">
+                </div>
+
+                <div class="field">
+                  <span class="field-label">Wallet</span>
+                  <div class="chip-group" id="invWalletChips"></div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="invNotes">Notes</label>
+                  <input id="invNotes" name="notes" type="text" placeholder="Monthly contribution or payout">
+                </div>
+              </div>
+
+              <div class="field" id="invMarketGroup">
+                <label class="field-label" for="invMarketValue">New Total Market Value (USD)</label>
+                <input id="invMarketValue" name="marketValue" type="text" inputmode="decimal" placeholder="Leave blank to keep current">
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="invDate">Date</label>
+                <input id="invDate" name="date" type="date" required>
+              </div>
+
+              <button type="submit" class="btn-primary">Save Portfolio Update</button>
+            </form>
+          </div>
+
+          <!-- Phone Panel: Reconcile -->
+          <div id="phone-panel-reconcile" role="tabpanel" class="panel-body hidden">
+            <form id="phoneReconForm">
+              <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.45;">
+                Enter what your bank app or wallet actually holds. PocketLedger adjusts the opening anchor so Variance returns to $0.00 without fabricating income or expenses.
+              </p>
+              <div class="field">
+                <label class="field-label" for="phoneRecBank">Actual Checking Balance (USD)</label>
+                <input id="phoneRecBank" type="text" inputmode="decimal" placeholder="Current expected">
+              </div>
+              <div class="field">
+                <label class="field-label" for="phoneRecCash">Actual Cash on Hand (USD)</label>
+                <input id="phoneRecCash" type="text" inputmode="decimal" placeholder="Current expected">
+              </div>
+              <button type="submit" class="btn-primary">Sync Expected to Actual</button>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: Live Monthly Command Center -->
+      <section class="command-center" aria-label="Monthly Command Center dashboard">
+        <div class="tablist cc-tabs" role="tablist" aria-label="Dashboard sections" id="ccTabs">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn" data-cc-tab="overview">Overview</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-cc-tab="ledger">Ledger</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-cc-tab="wealth">Wealth &amp; Loans</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-cc-tab="analytics">Analytics</button>
+        </div>
+
+        <!-- CC TAB 1: OVERVIEW -->
+        <div id="cc-panel-overview" role="tabpanel">
+          <div class="verdict-grid">
+            <div class="verdict-cell" id="cellNetWorth">
+              <div class="verdict-label">Personal Net Worth</div>
+              <div class="verdict-value" id="valNetWorth">$0.00</div>
+              <div class="verdict-sub">Cash + Assets + Receivables minus Card Due</div>
+            </div>
+            <div class="verdict-cell" id="cellLiquidCash">
+              <div class="verdict-label">Liquid Checking &amp; Cash</div>
+              <div class="verdict-value" id="valLiquidCash">$0.00</div>
+              <div class="verdict-sub" id="subLiquidSplit">Checking $0.00 · Cash $0.00</div>
+            </div>
+            <div class="verdict-cell" id="cellSafeDay">
+              <div class="verdict-label">Safe-to-Spend / Day</div>
+              <div class="verdict-value" id="valSafeDay">$0.00</div>
+              <div class="verdict-sub" id="subSafeDay">Remaining budget over days left</div>
+            </div>
+            <div class="verdict-cell">
+              <div class="verdict-label">Monthly Income</div>
+              <div class="verdict-value" id="valIncome">$0.00</div>
+              <div class="verdict-sub" id="subMonthName">December 2026</div>
+            </div>
+            <div class="verdict-cell" id="cellSpend">
+              <div class="verdict-label">Monthly Spend (Net)</div>
+              <div class="verdict-value" id="valSpend">$0.00</div>
+              <div class="verdict-sub" id="subBudgetTotal">of $0.00 monthly cap</div>
+            </div>
+            <div class="verdict-cell">
+              <div class="verdict-label">Monthly Net Saved</div>
+              <div class="verdict-value" id="valNetSaved">$0.00</div>
+              <div class="verdict-sub" id="subSavingsRate">0.0% savings rate</div>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <div>
+              <!-- Category Budgets -->
+              <div class="panel-card">
+                <div class="panel-head">
+                  <h2 class="panel-title">Category Budgets vs. Actual</h2>
+                  <span class="panel-meta" id="budgetProgressMeta">Month progress: 58.1%</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th class="num">Actual</th>
+                        <th class="num">Budget</th>
+                        <th>Progress</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="budgetsTableBody"></tbody>
+                    <tfoot id="budgetsTableFoot"></tfoot>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Recurring Bills -->
+              <div class="panel-card">
+                <div class="panel-head">
+                  <h2 class="panel-title">Recurring Fixed Bills</h2>
+                  <span class="panel-meta">Keyword matched</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Bill</th>
+                        <th class="num">Expected</th>
+                        <th class="num">Paid</th>
+                        <th class="num">Due</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recurringTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <!-- Live Wallet Reconciliation -->
+              <div class="panel-card" id="reconCard">
+                <div class="panel-head">
+                  <h2 class="panel-title">Wallet Reconciliation</h2>
+                  <button type="button" id="inlineReconBtn" class="btn-secondary">Sync Anchors</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Wallet</th>
+                        <th class="num">Expected</th>
+                        <th class="num">Actual</th>
+                        <th class="num">Variance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <div style="font-weight:600;">Checking</div>
+                          <div style="font-size:11px;color:var(--muted);" class="tnum" id="bankAnchorSub">Anchor: $0.00</div>
+                        </td>
+                        <td class="num" id="recExpBank">$0.00</td>
+                        <td class="num">
+                          <input type="text" id="inlineActualBank" class="recon-input" aria-label="Actual Checking balance">
+                        </td>
+                        <td class="num" id="recVarBank">$0.00</td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <div style="font-weight:600;">Cash</div>
+                          <div style="font-size:11px;color:var(--muted);" class="tnum" id="cashAnchorSub">Anchor: $0.00</div>
+                        </td>
+                        <td class="num" id="recExpCash">$0.00</td>
+                        <td class="num">
+                          <input type="text" id="inlineActualCash" class="recon-input" aria-label="Actual Cash balance">
+                        </td>
+                        <td class="num" id="recVarCash">$0.00</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Shared Credit Card -->
+              <div class="panel-card" id="cardModule">
+                <div class="panel-head">
+                  <h2 class="panel-title">Shared Credit Card</h2>
+                  <button type="button" id="toggleForecastBtn" class="btn-secondary">Switch Mode</button>
+                </div>
+                <div class="kv-list">
+                  <div class="kv-row">
+                    <span class="kv-key">Active Cycle</span>
+                    <span class="kv-val" id="cardCycleVal">December 2026</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Your Share Due</span>
+                    <span class="kv-val" id="cardDueVal">$0.00</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Due Date</span>
+                    <span class="kv-val" id="cardDueDateVal">Dec 25, 2026</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Status</span>
+                    <span class="kv-val" id="cardModeStatus">Forecast Mode</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">Full Statement Bill</span>
+                    <span class="kv-val" id="cardFullBillVal">$1,840.00</span>
+                  </div>
+                  <div class="kv-row">
+                    <span class="kv-key">CC Payments This Month</span>
+                    <span class="kv-val" id="cardPaidMonthVal">$0.00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CC TAB 2: LEDGER -->
+        <div id="cc-panel-ledger" role="tabpanel" class="hidden">
+          <div class="filter-bar">
+            <input type="search" id="ledgerSearch" placeholder="Search merchant, notes, or wallet..." aria-label="Search transactions">
+            <select id="ledgerTypeFilter" aria-label="Filter by transaction type">
+              <option value="ALL">All Types</option>
+              <option value="Expense">Expense</option>
+              <option value="Income">Income</option>
+              <option value="Reimbursement">Reimbursement</option>
+              <option value="Cash Withdrawal">Cash Withdrawal</option>
+              <option value="Bank Deposit">Bank Deposit</option>
+              <option value="CC Bill Payment">CC Bill Payment</option>
+              <option value="CC Cash Advance">CC Cash Advance</option>
+            </select>
+            <select id="ledgerScopeFilter" aria-label="Filter by month scope">
+              <option value="MONTH">Active Month Only</option>
+              <option value="ALL">All Months</option>
+            </select>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Transaction Ledger</h2>
+              <span class="panel-meta" id="ledgerCountMeta">0 entries</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Details</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Wallet</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ledgerTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- CC TAB 3: WEALTH & LOANS -->
+        <div id="cc-panel-wealth" role="tabpanel" class="hidden">
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Portfolio &amp; Savings Circle</h2>
+              <span class="panel-meta" id="portfolioTotalMeta">Total: $0.00</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th class="num">Net Principal</th>
+                    <th class="num">Current Value</th>
+                    <th class="num">Profit / Loss</th>
+                    <th class="num">ROI</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolioTableBody"></tbody>
+                <tfoot id="portfolioTableFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Loans &amp; Split-Bill Receivables</h2>
+              <span class="panel-meta" id="loansTotalMeta">Total Owed: $0.00</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Person</th>
+                    <th class="num">Total Lent</th>
+                    <th class="num">Total Repaid</th>
+                    <th class="num">Net Owed</th>
+                    <th>Last Activity</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="loanSummaryBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Loan Ledger Entries</h2>
+              <span class="panel-meta" id="loanEntriesMeta">0 entries</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Person</th>
+                    <th>Direction</th>
+                    <th>Wallet</th>
+                    <th>Notes</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="loanEntriesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- CC TAB 4: ANALYTICS -->
+        <div id="cc-panel-analytics" role="tabpanel" class="hidden">
+          <div class="chart-grid">
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Monthly Income vs. Expenses</h2>
+                <span class="panel-meta">Archive + live ledger</span>
+              </div>
+              <div class="chart-box">
+                <div class="chart-legend">
+                  <span><span class="legend-swatch" style="background:var(--chart-income);"></span>Income</span>
+                  <span><span class="legend-swatch" style="background:var(--chart-expense);"></span>Expenses</span>
+                </div>
+                <div id="chartIncomeExpense"></div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Category Actual vs. Budget</h2>
+                <span class="panel-meta" id="chartCatMonthMeta">December 2026</span>
+              </div>
+              <div class="chart-box">
+                <div class="chart-legend">
+                  <span><span class="legend-swatch" style="background:var(--primary);"></span>Actual</span>
+                  <span><span class="legend-swatch" style="background:var(--chart-budget);"></span>Budget Cap</span>
+                </div>
+                <div id="chartCategoryBars"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Cumulative Cash Flow (2026)</h2>
+              <span class="panel-meta" id="chartCumMeta">$0.00 net</span>
+            </div>
+            <div class="chart-box" id="chartCumulative"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Monthly Rollup Summary</h2>
+              <span class="panel-meta">Archive through Sep · Live Oct to Dec</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Source</th>
+                    <th class="num">Income</th>
+                    <th class="num">Expenses</th>
+                    <th class="num">Net Flow</th>
+                    <th class="num">Cumulative</th>
+                  </tr>
+                </thead>
+                <tbody id="rollupTableBody"></tbody>
+                <tfoot id="rollupTableFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Below-the-Fold Case Study & Architecture -->
+    <section class="case-study" aria-labelledby="csHeading">
+      <div class="cs-header">
+        <h2 id="csHeading" class="cs-title">Architecture &amp; Engineering Notes</h2>
+        <p class="cs-lead">
+          PocketLedger started as a personal finance operating system built to solve real cash-flow edge cases that consumer budgeting apps usually miscount: anchor-based wallet reconciliation, shared credit card splits with statement forecasts, early-payout savings circles, and non-budget transfers.
+        </p>
+      </div>
+
+      <div class="arch-card" aria-label="System architecture diagram">
+        <svg viewBox="0 0 920 190" role="img" aria-label="Data flow from Static PWA to Apps Script API, Formula-First Workbook, and Daily Triggers">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)" />
+            </marker>
+          </defs>
+          <!-- Box 1 -->
+          <rect x="20" y="34" width="185" height="118" rx="6" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="112" y="66" text-anchor="middle" fill="var(--text)" font-family="Georgia, serif" font-size="14" font-weight="600">Mobile PWA</text>
+          <text x="112" y="88" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="12">Static GitHub Pages UI</text>
+          <text x="112" y="108" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">Zero host banner</text>
+          <text x="112" y="126" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">localStorage instant load</text>
+
+          <!-- Arrow 1 -->
+          <line x1="205" y1="93" x2="255" y2="93" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="230" y="83" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="10.5">JSON POST</text>
+
+          <!-- Box 2 -->
+          <rect x="260" y="34" width="185" height="118" rx="6" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="352" y="66" text-anchor="middle" fill="var(--text)" font-family="Georgia, serif" font-size="14" font-weight="600">Apps Script API</text>
+          <text x="352" y="88" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="12">doGet / doPost router</text>
+          <text x="352" y="108" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">Constant-time key auth</text>
+          <text x="352" y="126" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">Key in ScriptProperties</text>
+
+          <!-- Arrow 2 -->
+          <line x1="445" y1="93" x2="495" y2="93" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="470" y="83" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="10.5">Read / Write</text>
+
+          <!-- Box 3 -->
+          <rect x="500" y="34" width="185" height="118" rx="6" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.5"/>
+          <text x="592" y="66" text-anchor="middle" fill="var(--primary)" font-family="Georgia, serif" font-size="14" font-weight="600">8-Sheet Workbook</text>
+          <text x="592" y="88" text-anchor="middle" fill="var(--text)" font-family="sans-serif" font-size="12">Formula-First Engine</text>
+          <text x="592" y="108" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">SUMIFS reconciliation</text>
+          <text x="592" y="126" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">Idempotent schema guards</text>
+
+          <!-- Arrow 3 -->
+          <line x1="685" y1="93" x2="735" y2="93" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="710" y="83" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="10.5">Daily Job</text>
+
+          <!-- Box 4 -->
+          <rect x="740" y="34" width="160" height="118" rx="6" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="820" y="66" text-anchor="middle" fill="var(--text)" font-family="Georgia, serif" font-size="14" font-weight="600">Sync &amp; Alerts</text>
+          <text x="820" y="88" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="12">Shared Card Sync</text>
+          <text x="820" y="108" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">80% / 100% email alerts</text>
+          <text x="820" y="126" text-anchor="middle" fill="var(--muted)" font-family="sans-serif" font-size="11.5">Monthly auto-rollover</text>
+        </svg>
+      </div>
+
+      <div class="cs-grid">
+        <article class="cs-item">
+          <h3>Safe Math Expression Parser</h3>
+          <p>A zero-<code>eval</code> recursive-descent parser turns inline receipt expressions like <code>48+24.50</code> or <code>-(40+15)</code> into rounded currency values safely, rejecting arbitrary strings or division by zero.</p>
+        </article>
+        <article class="cs-item">
+          <h3>Anchor-Based Reconciliation</h3>
+          <p>Instead of inserting bogus "adjustment" expenses when a wallet drifts by a few dollars, syncing recalibrates the pre-ledger opening anchor so Variance returns to <code>$0.00</code> with clean spending history.</p>
+        </article>
+        <article class="cs-item">
+          <h3>Shared Card Forecast Engine</h3>
+          <p>When a new month begins before the bank issues the closing statement, the obligation widget falls back seamlessly to next-cycle forecast totals minus any partial payments logged this month.</p>
+        </article>
+        <article class="cs-item">
+          <h3>Unit-Tested Core Logic</h3>
+          <p>Every pure financial rule (reconciliation, payload normalization, card forecast fallback, budget pacing, and alert idempotency) is decoupled from the spreadsheet API and verified by an automated Node test suite.</p>
+        </article>
+      </div>
+
+      <div class="cs-tradeoffs">
+        <h3>Why This Showcase Runs Client-Side</h3>
+        <p>The production version runs as a private single-user Google Sheets + Apps Script deployment with 1.5s to 3.5s cold-start latency. This public PocketLedger sandbox runs the exact same accounting engine locally in your browser with anonymized USD data and zero external backend requests, so anyone can explore edge cases instantaneously.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>PocketLedger: Formula-First Personal Finance Sandbox</span>
+    <span>All sample data is fictional and stored only in your browser localStorage.</span>
+  </footer>
+
+  <!-- Modal: Simulated Budget Alert Email -->
+  <dialog id="alertEmailDialog" closedby="any" aria-labelledby="alertDialogTitle">
+    <div class="dialog-head">
+      <h2 id="alertDialogTitle">Budget Threshold Email Preview</h2>
+      <button type="button" class="btn-secondary" data-close-dialog="alertEmailDialog">Close</button>
+    </div>
+    <div class="dialog-body">
+      <div class="email-preview">
+        <div class="email-meta" id="emailMeta"></div>
+        <div class="email-content" id="emailContent"></div>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn-secondary" data-close-dialog="alertEmailDialog">Dismiss</button>
+    </div>
+  </dialog>
+
+  <!-- Modal: Edit Transaction -->
+  <dialog id="editTxDialog" closedby="any" aria-labelledby="editTxTitle">
+    <form id="editTxForm" method="dialog">
+      <div class="dialog-head">
+        <h2 id="editTxTitle">Edit Transaction</h2>
+        <button type="button" class="btn-secondary" data-close-dialog="editTxDialog">Cancel</button>
+      </div>
+      <div class="dialog-body">
+        <input type="hidden" id="editTxId">
+        <div class="field">
+          <label class="field-label" for="editTxType">Type</label>
+          <select id="editTxType"></select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="editTxCategory">Category</label>
+          <select id="editTxCategory"></select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="editTxAmount">Amount (USD)</label>
+          <input id="editTxAmount" type="text" inputmode="decimal" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="editTxWallet">Wallet</label>
+          <select id="editTxWallet"></select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="editTxDetails">Details</label>
+          <input id="editTxDetails" type="text" required>
+        </div>
+        <div class="field">
+          <label class="field-label" for="editTxDate">Date</label>
+          <input id="editTxDate" type="date" required>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-secondary" data-close-dialog="editTxDialog">Cancel</button>
+        <button type="submit" class="btn-primary" style="width:auto;margin:0;">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

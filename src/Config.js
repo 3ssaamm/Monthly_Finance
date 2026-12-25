@@ -565,6 +565,51 @@ function computeMonthlySummary(txRows, targetMonthKey) {
   };
 }
 
+function extractRecentTransactions(txRows, targetMonthKey, limit) {
+  const maxItems = typeof limit === "number" && isFinite(limit) && limit > 0 ? Math.floor(limit) : 20;
+  const target = String(targetMonthKey || "").trim();
+  const entries = [];
+
+  (txRows || []).forEach((r, idx) => {
+    if (!r) return;
+    const rawDate = r[1];
+    if (rawDate === null || rawDate === undefined || String(rawDate).trim() === "") return;
+    const amt = Number(r[5] || 0);
+    if (!isFinite(amt) || amt === 0) return;
+
+    const parsedDate = parseDateStrict(rawDate, PF_CONFIG.TIMEZONE);
+    const isoDate = parsedDate ? formatDateIso(parsedDate) : String(rawDate).trim().slice(0, 10);
+    const mKey = String(r[2] || "").trim() || toMonthKey(rawDate, PF_CONFIG.TIMEZONE) || isoDate.slice(0, 7);
+    if (target && mKey !== target) return;
+
+    entries.push({
+      date: isoDate,
+      type: String(r[3] || "").trim(),
+      category: String(r[4] || "").trim(),
+      amount: Math.round(amt * 100) / 100,
+      wallet: String(r[6] || "").trim(),
+      details: String(r[7] || "").trim(),
+      notes: String(r[8] || "").trim(),
+      _idx: idx
+    });
+  });
+
+  entries.sort((a, b) => {
+    if (b.date !== a.date) return b.date.localeCompare(a.date);
+    return b._idx - a._idx;
+  });
+
+  return entries.slice(0, maxItems).map(item => ({
+    date: item.date,
+    type: item.type,
+    category: item.category,
+    amount: item.amount,
+    wallet: item.wallet,
+    details: item.details,
+    notes: item.notes
+  }));
+}
+
 function computeEffectiveCardDue(params) {
   const p = params || {};
   const activeMonthKey = String(p.activeMonthKey || "").trim();
@@ -646,6 +691,7 @@ if (typeof module !== "undefined" && module.exports) {
     computeRemainingCardDue,
     computeCalibratedAnchor,
     computeMonthlySummary,
+    extractRecentTransactions,
     computeEffectiveCardDue,
     shouldAutoRollDashboardMonth,
     getNextEmptyLedgerRow_,

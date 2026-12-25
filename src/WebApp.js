@@ -149,7 +149,12 @@ function apiGetDashboardState(key, isSidebar) {
     } catch (_) {}
   }
 
-  const monthlySummary = getMonthlySummaryForMonth_(ss, activeMonthKey);
+  const txSheet = ss.getSheetByName(PF_CONFIG.SHEETS.TRANSACTIONS);
+  const txRows = (txSheet && txSheet.getLastRow() >= 2)
+    ? txSheet.getRange(2, 1, txSheet.getLastRow() - 1, 10).getValues()
+    : [];
+  const monthlySummary = computeMonthlySummary(txRows, activeMonthKey);
+  const recentTransactions = extractRecentTransactions(txRows, activeMonthKey, 20);
   const spentByCat = monthlySummary.spentByCategory;
   const progress = getCurrentCairoMonthProgress_(activeMonthKey);
   const statuses = evaluateBudgetStatuses(cfg.budgets, spentByCat, progress, cfg.fastPaceMargin);
@@ -256,7 +261,8 @@ function apiGetDashboardState(key, isSidebar) {
     assets: PF_CONFIG.PERSONAL_ASSETS,
     budgets: statuses,
     people,
-    investments
+    investments,
+    recentTransactions
   };
 }
 

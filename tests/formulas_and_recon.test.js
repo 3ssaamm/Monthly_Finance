@@ -137,6 +137,8 @@ assert.ok(docsHtml.indexOf("Mido NBE Card (Est.)") !== -1, "docs/index.html must
 assert.ok(docsHtml.indexOf("Gam3eya") !== -1, "docs/index.html must include Gam3eya asset");
 assert.ok(docsHtml.indexOf("invGam3eyaHint") !== -1, "docs/index.html must include Gam3eya helper banner");
 assert.ok(docsHtml.indexOf("CC Cash Advance") !== -1, "docs/index.html must include CC Cash Advance chip");
+assert.ok(docsHtml.indexOf("tab-activity") !== -1, "docs/index.html must include Activity tab");
+assert.ok(docsHtml.indexOf("recentTransactions") !== -1, "docs/index.html must render recentTransactions");
 
 // 6. Live Card Due & Bank/Cash Opening Anchor Calibration
 assert.strictEqual(computeRemainingCardDue(8729.16, 0, "⏳ Pending Payment"), 8729.16);
