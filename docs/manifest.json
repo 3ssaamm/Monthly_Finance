@@ -3,8 +3,8 @@
   "short_name": "Financials",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#faf7f2",
-  "theme_color": "#1e4d3b",
+  "background_color": "#f6f8f7",
+  "theme_color": "#1b5e20",
   "icons": [
     {
       "src": "./icon.svg",

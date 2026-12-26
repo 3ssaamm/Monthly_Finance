@@ -1,537 +1,115 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="utf-8">
-  <title>Personal Financials: Quick Entry</title>
-  <meta name="theme-color" content="#1e4d3b">
+  <title>Personal Financials — Quick Entry</title>
+  <meta name="theme-color" content="#1b5e20">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Financials">
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem("pf_theme");
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
-        if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      } catch (_) {}
-    })();
-  </script>
   <style>
     :root {
-      --bg: #faf7f2;
-      --surface: #fffdf9;
-      --surface-alt: #f4efe6;
-      --border: #e7dfd3;
-      --border-strong: #d4c8b8;
-      --text: #1c1917;
-      --muted: #6b635b;
-      --primary: #1e4d3b;
-      --primary-hover: #163b2d;
-      --primary-fg: #fffdf9;
-      --primary-soft: #ebf3ee;
-      --ok: #1e6b47;
-      --ok-bg: #e8f3ed;
-      --warn: #b45309;
-      --warn-bg: #fef3c7;
-      --danger: #b43c2e;
-      --danger-bg: #fdeceb;
-      --bar-track: #eae2d6;
-      --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --primary: #1b5e20;
+      --primary-light: #e8f5e9;
+      --bg: #f6f8f7;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --warn: #b06000;
+      --warn-bg: #fff2cc;
+      --danger: #c5221f;
+      --danger-bg: #fce8e6;
+      --ok: #137333;
+      --ok-bg: #d9ead3;
+      --border: #e5e7eb;
     }
-    [data-theme="dark"] {
-      --bg: #0e1114;
-      --surface: #15191f;
-      --surface-alt: #1c2129;
-      --border: #232931;
-      --border-strong: #323b47;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --primary: #10b981;
-      --primary-hover: #0ea472;
-      --primary-fg: #062016;
-      --primary-soft: rgba(16, 185, 129, 0.12);
-      --ok: #34d399;
-      --ok-bg: rgba(52, 211, 153, 0.12);
-      --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.14);
-      --danger: #f87171;
-      --danger-bg: rgba(248, 113, 113, 0.14);
-      --bar-track: #232931;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html {
-      color-scheme: light;
-      background: var(--bg);
-    }
-    html[data-theme="dark"] {
-      color-scheme: dark;
-    }
-    body {
-      margin: 0;
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.4;
-      padding-bottom: calc(36px + env(safe-area-inset-bottom));
-    }
-    .tnum {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Header */
-    .header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .header-inner {
-      max-width: 520px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .brand {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .header h1 {
-      margin: 0;
-      font-family: var(--font-serif);
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .header-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .month-tag {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-variant-numeric: tabular-nums;
-    }
-    .theme-btn {
-      min-height: 32px;
-      min-width: 32px;
-      padding: 4px 8px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      background: var(--surface);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .theme-btn:hover {
-      background: var(--surface-alt);
-    }
-    .theme-btn:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
-    /* Container & surfaces */
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 14px 12px 24px;
-    }
-    .toast {
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 12px;
-      border: 1px solid transparent;
-      display: none;
-    }
-    .toast.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); display: block; }
-    .toast.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); display: block; }
-    .toast.danger { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); display: block; }
-
-    /* KPI Strip */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      margin-bottom: 14px;
-      overflow: hidden;
-    }
-    .kpi {
-      padding: 12px;
-      border-right: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      min-width: 0;
-    }
-    .kpi:nth-child(2n) { border-right: none; }
-    .kpi:nth-child(n+3) { border-bottom: none; }
-    .kpi .lbl {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      letter-spacing: 0.01em;
-    }
-    .kpi .val {
-      font-family: var(--font-serif);
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--text);
-      margin-top: 3px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Tabs */
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      gap: 2px;
-    }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab {
-      position: relative;
-      flex: 1 0 auto;
-      min-height: 44px;
-      border: none;
-      background: transparent;
-      padding: 10px 10px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tab:hover {
-      color: var(--text);
-    }
-    .tab[aria-selected="true"],
-    .tab.active {
-      color: var(--primary);
-    }
-    .tab[aria-selected="true"]::after,
-    .tab.active::after {
-      content: "";
-      position: absolute;
-      inset: auto 0 0 0;
-      border-bottom: 2px solid var(--primary);
-    }
-    .tab:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: -2px;
-    }
-
-    /* Cards & Forms */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 16px;
-      margin-bottom: 12px;
-      overflow-x: hidden;
-    }
-    .section-title {
-      font-family: var(--font-serif);
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-      margin: 0 0 8px;
-    }
-    .helper-text {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0 0 10px;
-      line-height: 1.4;
-    }
-    .field {
-      margin-bottom: 12px;
-    }
-    label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted);
-      margin: 12px 0 5px;
-      letter-spacing: 0.02em;
-    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+    .header { background: var(--primary); color: #fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    .header h1 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .pill { background: rgba(255,255,255,0.2); padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+    .container { max-width: 480px; margin: 0 auto; padding: 12px; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .kpi .lbl { font-size: 11px; color: var(--muted); }
+    .kpi .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; background: #e5e7eb; padding: 4px; border-radius: 10px; }
+    .tab { flex: 1; border: none; background: transparent; padding: 9px 6px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .tab.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; overflow-x: hidden; }
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .3px; }
     label:first-child { margin-top: 0; }
-    input, select {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      min-height: 44px;
-      padding: 10px 12px;
-      border: 1px solid var(--border-strong);
-      border-radius: 4px;
-      font-family: var(--font-sans);
-      font-size: 16px;
-      background: var(--surface);
-      color: var(--text);
-    }
-    input[type="date"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      min-height: 44px;
-      text-align: left;
-    }
+    input, select { display: block; width: 100%; max-width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 16px; background: #fff; color: var(--text); }
+    input[type="date"] { -webkit-appearance: none; appearance: none; width: 100%; max-width: 100%; min-width: 0; min-height: 44px; text-align: left; }
     input[type="date"]::-webkit-date-and-time-value { text-align: left; }
-    input:focus-visible, select:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 1px;
-      border-color: var(--primary);
-    }
-
-    /* Segmented selector chips (sharp architectural style, not rounded capsules) */
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 4px;
-    }
-    .chip {
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      padding: 7px 10px;
-      min-height: 36px;
-      border-radius: 4px;
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .chip:hover {
-      background: var(--surface-alt);
-    }
-    .chip.active {
-      background: var(--primary);
-      color: var(--primary-fg);
-      border-color: var(--primary);
-    }
-    .chip:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
-    /* Primary Button */
-    .btn {
-      width: 100%;
-      margin-top: 14px;
-      min-height: 46px;
-      padding: 12px 16px;
-      border: 1px solid var(--primary);
-      border-radius: 4px;
-      background: var(--primary);
-      color: var(--primary-fg);
-      font-family: var(--font-sans);
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .btn:focus-visible {
-      outline: 2px solid var(--primary);
-      outline-offset: 2px;
-    }
-
-    /* Hint strip */
-    .type-hint {
-      background: var(--primary-soft);
-      color: var(--primary);
-      border-left: 3px solid var(--primary);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 8px 10px;
-      border-radius: 2px;
-      margin-top: 8px;
-      line-height: 1.4;
-    }
-
-    /* Budget bars */
-    .budget-row {
-      padding: 9px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .budget-row:first-child { padding-top: 0; }
-    .budget-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .budget-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 13px;
-      margin-bottom: 6px;
-    }
-    .budget-name { font-weight: 600; color: var(--text); }
-    .budget-status { font-size: 11px; font-weight: 600; margin-left: 4px; }
-    .budget-nums { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .bar-bg {
-      height: 6px;
-      background: var(--bar-track);
-      border-radius: 2px;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 2px;
-      transition: width 0.25s ease;
-    }
-
-    /* List rows (Invest, Loans, Activity) */
-    .ledger-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .ledger-row:first-child { padding-top: 2px; }
-    .ledger-row:last-child { border-bottom: none; padding-bottom: 2px; }
-    .ledger-main { min-width: 0; flex: 1; }
-    .ledger-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .ledger-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .ledger-amt {
-      font-size: 13.5px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .ledger-amt.pos { color: var(--ok); }
-    .ledger-amt.neg { color: var(--text); }
-    .ledger-amt.xfer { color: var(--muted); }
-    .ledger-type {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--muted);
-      text-align: right;
-      margin-top: 2px;
-    }
-
-    .divider {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 16px 0;
-    }
-    .empty-state {
-      font-size: 13px;
-      color: var(--muted);
-      padding: 12px 0;
-      text-align: center;
-    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .chip { border: 1px solid var(--border); background: #f9fafb; color: var(--text); padding: 7px 11px; border-radius: 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn { width: 100%; margin-top: 14px; padding: 13px; border: none; border-radius: 10px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .toast { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 12px; display: none; }
+    .toast.ok { background: var(--ok-bg); color: var(--ok); display: block; }
+    .toast.warn { background: var(--warn-bg); color: var(--warn); display: block; }
+    .toast.danger { background: var(--danger-bg); color: var(--danger); display: block; }
+    .budget-row { margin-bottom: 10px; }
+    .budget-row:last-child { margin-bottom: 0; }
+    .budget-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .bar-bg { height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+    .type-hint { background: var(--primary-light); color: var(--primary); font-size: 12px; font-weight: 600; padding: 8px 10px; border-radius: 8px; margin-top: 8px; line-height: 1.35; }
     .hidden { display: none; }
   </style>
 </head>
 <body>
-  <header class="header">
-    <div class="header-inner">
-      <div class="brand">
-        <h1>Personal Financials</h1>
-      </div>
-      <div class="header-meta">
-        <span class="month-tag" id="monthPill">Loading...</span>
-        <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle dark mode">Dark</button>
-      </div>
-    </div>
-  </header>
+  <div class="header">
+    <h1>
+      <span>💰 Personal Financials</span>
+      <span class="pill" id="monthPill">Loading...</span>
+    </h1>
+  </div>
 
-  <main class="container">
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div class="container">
+    <div id="toast" class="toast"></div>
 
     <div id="lockCard" class="card hidden">
-      <h2 class="section-title">Private Access Required</h2>
-      <p class="helper-text">Open this app from your private link or enter your access key below.</p>
-      <label for="keyInput">Private Access Key</label>
-      <input id="keyInput" type="password" autocomplete="off" placeholder="Paste your ?k= key to unlock">
-      <button type="button" class="btn" id="unlockBtn" onclick="unlockWithKey()">Unlock Quick Entry</button>
+      <label>Private Access Key</label>
+      <input id="keyInput" type="password" placeholder="Paste your ?k= key to unlock">
+      <button class="btn" id="unlockBtn" onclick="unlockWithKey()">Unlock Quick Entry</button>
     </div>
 
     <div id="appBody">
       <div class="kpi-grid">
-        <div class="kpi"><div class="lbl">Expected Bank</div><div class="val" id="kpiBank">-</div></div>
-        <div class="kpi"><div class="lbl">Expected Cash</div><div class="val" id="kpiCash">-</div></div>
-        <div class="kpi"><div class="lbl">Month Spend</div><div class="val" id="kpiSpend">-</div></div>
-        <div class="kpi"><div class="lbl" id="kpiCardLabel">Mido NBE Card Due</div><div class="val" id="kpiCard">-</div></div>
+        <div class="kpi"><div class="lbl">Expected Bank</div><div class="val" id="kpiBank">—</div></div>
+        <div class="kpi"><div class="lbl">Expected Cash</div><div class="val" id="kpiCash">—</div></div>
+        <div class="kpi"><div class="lbl">Month Spend</div><div class="val" id="kpiSpend">—</div></div>
+        <div class="kpi"><div class="lbl" id="kpiCardLabel">Mido NBE Card Due</div><div class="val" id="kpiCard">—</div></div>
       </div>
 
-      <div class="tabs" role="tablist" aria-label="Quick entry sections">
-        <button type="button" role="tab" aria-selected="true" class="tab active" onclick="switchTab('tx', this)">Expense</button>
-        <button type="button" role="tab" aria-selected="false" class="tab" onclick="switchTab('activity', this)">Activity</button>
-        <button type="button" role="tab" aria-selected="false" class="tab" onclick="switchTab('loan', this)">Loan</button>
-        <button type="button" role="tab" aria-selected="false" class="tab" onclick="switchTab('invest', this)">Invest</button>
-        <button type="button" role="tab" aria-selected="false" class="tab" onclick="switchTab('budgets', this)">Budgets</button>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('tx', this)">💸 Expense</button>
+        <button class="tab" onclick="switchTab('loan', this)">🤝 Loan</button>
+        <button class="tab" onclick="switchTab('invest', this)">📈 Invest</button>
+        <button class="tab" onclick="switchTab('budgets', this)">🎯 Budgets</button>
       </div>
 
       <!-- TAB 1: TRANSACTION -->
-      <div id="tab-tx" role="tabpanel" class="card">
+      <div id="tab-tx" class="card">
         <label>Type</label>
         <div class="chips" id="typeChips"></div>
         <div id="txTypeHint" class="type-hint hidden"></div>
-        <div id="ccQuickAmounts" class="chips hidden" style="margin-top:8px;"></div>
+        <div id="ccQuickAmounts" class="chips hidden" style="margin-top:6px;"></div>
 
         <div id="txCatGroup">
           <label>Category</label>
           <div class="chips" id="catChips"></div>
         </div>
 
-        <label for="txAmount">Amount (EGP): supports math like 120+45</label>
+        <label>Amount (EGP) — supports math like 120+45</label>
         <input id="txAmount" type="text" inputmode="decimal" placeholder="e.g. 250 or 120+45">
 
         <div id="txWalletGroup">
@@ -539,149 +117,107 @@
           <div class="chips" id="walletChips"></div>
         </div>
 
-        <label for="txDetails">Details / Merchant</label>
+        <label>Details / Merchant</label>
         <input id="txDetails" type="text" placeholder="e.g. Coffee, Out, Uber, Gym">
 
-        <label for="txDate">Date</label>
+        <label>Date</label>
         <input id="txDate" type="date">
 
-        <button type="button" class="btn" id="txBtn" onclick="submitTx()">Save Transaction</button>
+        <button class="btn" id="txBtn" onclick="submitTx()">Save Transaction</button>
       </div>
 
-      <!-- TAB 2: ACTIVITY (RECENT TRANSACTIONS) -->
-      <div id="tab-activity" role="tabpanel" class="card hidden">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
-          <h2 class="section-title" style="margin:0;">Recent Activity</h2>
-          <span class="helper-text tnum" id="activityCount" style="margin:0;">Active month</span>
-        </div>
-        <div id="recentActivityList"></div>
-      </div>
-
-      <!-- TAB 3: LOAN -->
-      <div id="tab-loan" role="tabpanel" class="card hidden">
-        <label for="loanPerson">Person</label>
+      <!-- TAB 2: LOAN -->
+      <div id="tab-loan" class="card hidden">
+        <label>Person</label>
         <input id="loanPerson" type="text" list="peopleList" placeholder="Abdo, Dad, Houda...">
         <datalist id="peopleList"></datalist>
 
-        <label for="loanDir">Direction</label>
+        <label>Direction</label>
         <select id="loanDir">
           <option value="Lent / Paid for Them">Lent / Paid for Them (+ Owed to Me)</option>
           <option value="Repaid to Me">Repaid to Me (- Reduces Balance)</option>
         </select>
 
-        <label for="loanAmount">Amount (EGP)</label>
+        <label>Amount (EGP)</label>
         <input id="loanAmount" type="text" inputmode="decimal" placeholder="e.g. 500">
 
-        <label for="loanWallet">Wallet</label>
+        <label>Wallet</label>
         <select id="loanWallet">
           <option value="Bank / InstaPay">Bank / InstaPay</option>
           <option value="Cash">Cash</option>
           <option value="NBE Credit Card">NBE Credit Card</option>
         </select>
 
-        <label for="loanNotes">Notes</label>
+        <label>Notes</label>
         <input id="loanNotes" type="text" placeholder="Reason or split description">
 
-        <label for="loanDate">Date</label>
+        <label>Date</label>
         <input id="loanDate" type="date">
 
-        <button type="button" class="btn" id="loanBtn" onclick="submitLoan()">Save Loan Entry</button>
+        <button class="btn" id="loanBtn" onclick="submitLoan()">Save Loan Entry</button>
       </div>
 
-      <!-- TAB 4: INVESTMENTS -->
-      <div id="tab-invest" role="tabpanel" class="card hidden">
+      <!-- TAB 3: INVESTMENTS -->
+      <div id="tab-invest" class="card hidden">
         <label>Asset</label>
         <div class="chips" id="assetChips"></div>
         <div id="invGam3eyaHint" class="type-hint hidden"></div>
 
-        <label for="invMode">Action</label>
+        <label>Action</label>
         <select id="invMode" onchange="toggleInvFields()">
           <option id="invOptVal" value="Value Only">Update Current Value Only</option>
-          <option id="invOptDep" value="Deposit">Deposit (Bank / Cash to Investment)</option>
-          <option id="invOptWdr" value="Withdrawal">Withdrawal (Investment to Bank / Cash)</option>
+          <option id="invOptDep" value="Deposit">Deposit (Bank / Cash → Investment)</option>
+          <option id="invOptWdr" value="Withdrawal">Withdrawal (Investment → Bank / Cash)</option>
         </select>
 
         <div id="invTransferFields" class="hidden">
-          <label for="invAmount">Transfer Amount (EGP)</label>
+          <label>Transfer Amount (EGP)</label>
           <input id="invAmount" type="text" inputmode="decimal" placeholder="e.g. 2000">
 
           <label>Wallet</label>
           <div class="chips" id="invWalletChips"></div>
 
-          <label for="invNotes">Notes</label>
+          <label>Notes</label>
           <input id="invNotes" type="text" placeholder="Optional note">
         </div>
 
         <div id="invMarketGroup">
-          <label id="invMarketLabel" for="invNewValue">New Market Value (EGP) or USD amount for USD Cash</label>
+          <label id="invMarketLabel">New Market Value (EGP) — or USD amount for USD Cash</label>
           <input id="invNewValue" type="text" inputmode="decimal" placeholder="Leave blank to keep current value">
         </div>
 
-        <label for="invDate">Date</label>
+        <label>Date</label>
         <input id="invDate" type="date">
 
-        <button type="button" class="btn" id="invBtn" onclick="submitInvest()">Save Investment Update</button>
+        <button class="btn" id="invBtn" onclick="submitInvest()">Save Investment Update</button>
 
-        <hr class="divider">
-        <h2 class="section-title">Current Portfolio</h2>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Current Portfolio</div>
         <div id="investList"></div>
       </div>
 
-      <!-- TAB 5: BUDGETS, LOANS & RECONCILIATION -->
-      <div id="tab-budgets" role="tabpanel" class="card hidden">
-        <h2 class="section-title">Monthly Budgets</h2>
+      <!-- TAB 4: BUDGETS & LOANS OVERVIEW -->
+      <div id="tab-budgets" class="card hidden">
         <div id="budgetList"></div>
-
-        <hr class="divider">
-        <h2 class="section-title">Active Loan Balances</h2>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Active Loan Balances</div>
         <div id="loanBalancesList"></div>
-
-        <hr class="divider">
-        <h2 class="section-title">Reconcile Bank &amp; Cash</h2>
-        <p class="helper-text">Calibrates your opening anchor so Expected matches your actual balance without creating fake income or expenses.</p>
-        <label for="recBank">Actual Bank / InstaPay Balance (EGP)</label>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:4px;">⚖️ Reconcile Bank & Cash</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Sets your opening anchor so Expected matches your real balance without creating fake income or expenses.</div>
+        <label>Actual Bank / InstaPay Balance (EGP)</label>
         <input id="recBank" type="text" inputmode="decimal" placeholder="Leave blank to keep Bank as-is">
-        <label for="recCash">Actual Cash on Hand (EGP)</label>
+        <label>Actual Cash on Hand (EGP)</label>
         <input id="recCash" type="text" inputmode="decimal" placeholder="Leave blank to keep Cash as-is">
-        <button type="button" class="btn" id="recBtn" onclick="submitReconcile()">Sync Expected to Actual</button>
+        <button class="btn" id="recBtn" onclick="submitReconcile()">Sync Expected to Actual</button>
       </div>
     </div>
-  </main>
+  </div>
 
   <script>
     function cleanStr(v) {
       return String(v || "").trim().replace(/^["']+|["']+$/g, "");
     }
-    function escHtml(v) {
-      return String(v === null || v === undefined ? "" : v)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    (function initThemeToggle() {
-      const btn = document.getElementById("themeToggle");
-      function syncLabel() {
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-        if (btn) btn.textContent = isDark ? "Light" : "Dark";
-      }
-      syncLabel();
-      if (btn) {
-        btn.addEventListener("click", () => {
-          const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-          if (isDark) {
-            document.documentElement.removeAttribute("data-theme");
-            try { localStorage.setItem("pf_theme", "light"); } catch (_) {}
-          } else {
-            document.documentElement.setAttribute("data-theme", "dark");
-            try { localStorage.setItem("pf_theme", "dark"); } catch (_) {}
-          }
-          syncLabel();
-        });
-      }
-    })();
     const URL_PARAMS = new URLSearchParams(window.location.search);
     const INITIAL_KEY = cleanStr(URL_PARAMS.get("k") || "");
     if (INITIAL_KEY && window.history && window.history.replaceState) {
@@ -740,14 +276,11 @@
     }
 
     function switchTab(tab, btn) {
-      ["tx", "activity", "loan", "invest", "budgets"].forEach(t => {
+      ["tx", "loan", "invest", "budgets"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
       });
-      document.querySelectorAll(".tab").forEach(b => {
-        const active = b === btn;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", active ? "true" : "false");
-      });
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
     }
 
     function toggleInvFields() {
@@ -764,15 +297,15 @@
       optVal.disabled = isGam3eya;
       if (isGam3eya) {
         if (modeEl.value === "Value Only") modeEl.value = "Deposit";
-        optDep.textContent = "Monthly Payment (Bank / Cash to Gam3eya)";
-        optWdr.textContent = "Received Payout / Turn (Gam3eya to Bank / Cash)";
-        hintEl.textContent = "Gam3eya: Log each monthly payment as Monthly Payment and your payout turn as Received Payout. Balance updates automatically (negative means remaining months owed after an early payout).";
+        optDep.textContent = "Monthly Payment (Bank / Cash → Gam3eya)";
+        optWdr.textContent = "Received Payout / Turn (Gam3eya → Bank / Cash)";
+        hintEl.textContent = "Gam3eya (جمعية): Log each monthly payment as Monthly Payment and your payout turn as Received Payout. Balance updates automatically (negative = remaining months owed after an early payout).";
         hintEl.classList.remove("hidden");
         marketGroup.classList.add("hidden");
         notesEl.placeholder = "e.g. Month 1 of 10, Organizer name";
       } else {
-        optDep.textContent = "Deposit (Bank / Cash to Investment)";
-        optWdr.textContent = "Withdrawal (Investment to Bank / Cash)";
+        optDep.textContent = "Deposit (Bank / Cash → Investment)";
+        optWdr.textContent = "Withdrawal (Investment → Bank / Cash)";
         hintEl.classList.add("hidden");
         marketGroup.classList.remove("hidden");
         notesEl.placeholder = "Optional note";
@@ -815,12 +348,12 @@
       if (selectedType === "Cash Withdrawal") {
         showCat = false;
         showWallet = false;
-        hint = "Moves money from Bank / InstaPay to Cash on Hand. Does not count as an expense.";
+        hint = "Moves money from Bank / InstaPay → Cash on Hand. Does not count as an expense.";
         placeholder = "e.g. ATM Withdrawal (optional)";
       } else if (selectedType === "Bank Deposit") {
         showCat = false;
         showWallet = false;
-        hint = "Moves money from Cash on Hand to Bank / InstaPay. Does not count as an expense.";
+        hint = "Moves money from Cash on Hand → Bank / InstaPay. Does not count as an expense.";
         placeholder = "e.g. ATM / Branch Deposit (optional)";
       } else if (selectedType === "CC Bill Payment") {
         showCat = false;
@@ -833,10 +366,10 @@
 
         if (myDue > 0) {
           hint = s && s.midoCardIsForecast
-            ? `NBE Card (${cycle}): Statement pending. Showing forecast ${fmt(myDue)}${dueDate}. Edit if paying a different amount.`
-            : `NBE Card (${cycle}): Your share due is ${fmt(myDue)}${dueDate}. Pre-filled below. Edit if paying a different amount.`;
+            ? `NBE Card (${cycle}): Statement not finalized yet — showing forecast ${fmt(myDue)}${dueDate}. Edit if paying a different amount.`
+            : `NBE Card (${cycle}): Your share due is ${fmt(myDue)}${dueDate}. Pre-filled below — edit if paying a different amount.`;
         } else {
-          hint = `Your Mido NBE Card share for ${cycle} is EGP 0.00. Enter an amount only if making an extra payment.`;
+          hint = `✅ Your Mido NBE Card share for ${cycle} is EGP 0.00. Enter an amount only if making an extra payment.`;
         }
         placeholder = "e.g. NBE Card Bill Payment (optional)";
 
@@ -905,39 +438,6 @@
       return availableWallets;
     }
 
-    function renderRecentActivity(list) {
-      const container = document.getElementById("recentActivityList");
-      const countEl = document.getElementById("activityCount");
-      const items = Array.isArray(list) ? list : [];
-      if (countEl) {
-        countEl.textContent = items.length ? `${items.length} recent` : "0 entries";
-      }
-      if (!container) return;
-      if (!items.length) {
-        container.innerHTML = '<div class="empty-state">No transactions logged for this month yet.</div>';
-        return;
-      }
-      container.innerHTML = items.map(tx => {
-        const type = String(tx.type || "");
-        const isInflow = type === "Income" || type === "Reimbursement";
-        const isTransfer = type === "Cash Withdrawal" || type === "Bank Deposit" || type === "CC Bill Payment" || type === "CC Cash Advance";
-        const sign = isInflow ? "+" : (isTransfer ? "" : "-");
-        const amtCls = isInflow ? "pos" : (isTransfer ? "xfer" : "neg");
-        const title = tx.details || tx.category || type || "Entry";
-        const metaParts = [tx.date, tx.category, tx.wallet].filter(Boolean);
-        return `<div class="ledger-row">
-          <div class="ledger-main">
-            <div class="ledger-title">${escHtml(title)}</div>
-            <div class="ledger-sub tnum">${escHtml(metaParts.join(" · "))}</div>
-          </div>
-          <div>
-            <div class="ledger-amt ${amtCls}">${sign}${fmt(tx.amount)}</div>
-            <div class="ledger-type">${escHtml(type)}</div>
-          </div>
-        </div>`;
-      }).join("");
-    }
-
     function renderState(s) {
       showAppBody();
       state = s;
@@ -987,21 +487,16 @@
       });
       toggleInvFields();
 
-      renderRecentActivity(s.recentTransactions);
-
       const iList = document.getElementById("investList");
       iList.innerHTML = (s.investments || []).map(inv => {
         const sub = inv.asset === "Gam3eya"
           ? (inv.marketValue > 0.01 ? "Paid in" : (inv.marketValue < -0.01 ? "Remaining to pay" : "Settled"))
           : `${inv.profit >= 0 ? "+" : ""}${fmt(inv.profit)}`;
-        return `<div class="ledger-row">
-          <div class="ledger-main">
-            <div class="ledger-title">${escHtml(inv.asset)}${inv.units !== null ? " ($" + escHtml(inv.units) + ")" : ""}</div>
-            <div class="ledger-sub">${escHtml(sub)}</div>
-          </div>
-          <div class="ledger-amt">${fmt(inv.marketValue)}</div>
+        return `<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+          <span>${inv.asset}${inv.units !== null ? " ($" + inv.units + ")" : ""}</span>
+          <span><strong>${fmt(inv.marketValue)}</strong> <span style="color:#6b7280;font-size:11px;">(${sub})</span></span>
         </div>`;
-      }).join("") || '<div class="empty-state">No investments</div>';
+      }).join("") || "<div style='font-size:12px;color:#6b7280;'>No investments</div>";
 
       const dl = document.getElementById("peopleList");
       dl.innerHTML = "";
@@ -1015,13 +510,13 @@
       bList.innerHTML = "";
       (s.budgets || []).forEach(b => {
         const pct = Math.min(100, Math.round((b.pct || 0) * 100));
-        const color = b.severity === "over" ? "var(--danger)" : (b.severity === "warn" || b.severity === "pace" ? "var(--warn)" : "var(--primary)");
+        const color = b.severity === "over" ? "#c5221f" : (b.severity === "warn" || b.severity === "pace" ? "#e37400" : "#1b5e20");
         const row = document.createElement("div");
         row.className = "budget-row";
         row.innerHTML = `
           <div class="budget-head">
-            <span><span class="budget-name">${escHtml(b.category)}</span> <span class="budget-status" style="color:${color};">${escHtml(b.status)}</span></span>
-            <span class="budget-nums">${fmt(b.spent)} / ${fmt(b.budget)}</span>
+            <span>${b.category} (${b.status})</span>
+            <span>${fmt(b.spent)} / ${fmt(b.budget)}</span>
           </div>
           <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${color};"></div></div>
         `;
@@ -1030,11 +525,10 @@
 
       const lList = document.getElementById("loanBalancesList");
       lList.innerHTML = (s.people || []).map(p =>
-        `<div class="ledger-row">
-          <div class="ledger-main"><div class="ledger-title">${escHtml(p.name)}</div></div>
-          <div class="ledger-amt">${fmt(p.balance)}</div>
+        `<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;">
+          <span>${p.name}</span><strong>${fmt(p.balance)}</strong>
         </div>`
-      ).join("") || '<div class="empty-state">No active loans</div>';
+      ).join("") || "<div style='font-size:12px;color:#6b7280;'>No active loans</div>";
     }
 
     function callBackend(action, payload) {
@@ -1095,7 +589,7 @@
         })
         .catch(err => {
           document.getElementById("unlockBtn").disabled = false;
-          showLockScreen("Error: " + (err.message || "Invalid access key."));
+          showLockScreen("❌ " + (err.message || "Invalid access key."));
         });
     }
 
@@ -1117,27 +611,27 @@
           autoFilledCcValue = "";
           renderState(res.state);
           if (res.type === "Cash Withdrawal") {
-            showToast(`Moved ${fmt(res.amount)} from Bank / InstaPay to Cash.`, "ok");
+            showToast(`✅ Moved ${fmt(res.amount)} from Bank / InstaPay → Cash.`, "ok");
           } else if (res.type === "Bank Deposit") {
-            showToast(`Moved ${fmt(res.amount)} from Cash to Bank / InstaPay.`, "ok");
+            showToast(`✅ Moved ${fmt(res.amount)} from Cash → Bank / InstaPay.`, "ok");
           } else if (res.type === "CC Bill Payment") {
-            showToast(`Logged ${fmt(res.amount)} NBE Card bill payment from ${res.wallet}.`, "ok");
+            showToast(`✅ Logged ${fmt(res.amount)} NBE Card bill payment from ${res.wallet}.`, "ok");
           } else if (res.type === "CC Cash Advance") {
-            showToast(`Added ${fmt(res.amount)} CC Cash Advance to ${res.wallet}.`, "ok");
+            showToast(`✅ Added ${fmt(res.amount)} CC Cash Advance to ${res.wallet}.`, "ok");
           } else if (res.type === "Income") {
-            showToast(`Added ${fmt(res.amount)} income to ${res.wallet}.`, "ok");
+            showToast(`✅ Added ${fmt(res.amount)} income to ${res.wallet}.`, "ok");
           } else if (res.catStatus && res.catStatus.severity === "over") {
-            showToast(`Saved ${fmt(res.amount)}. ${res.category} is OVER BUDGET (${Math.round(res.catStatus.pct*100)}%).`, "danger");
+            showToast(`🚨 Saved ${fmt(res.amount)}! ${res.category} is OVER BUDGET (${Math.round(res.catStatus.pct*100)}%).`, "danger");
           } else if (res.catStatus && (res.catStatus.severity === "warn" || res.catStatus.severity === "pace")) {
-            showToast(`Saved ${fmt(res.amount)}. ${res.category} at ${Math.round(res.catStatus.pct*100)}% (${fmt(res.catStatus.remaining)} left).`, "warn");
+            showToast(`⚠️ Saved ${fmt(res.amount)}! ${res.category} at ${Math.round(res.catStatus.pct*100)}% (${fmt(res.catStatus.remaining)} left).`, "warn");
           } else {
-            showToast(`Saved ${fmt(res.amount)} under ${res.category}.`, "ok");
+            showToast(`✅ Saved ${fmt(res.amount)} under ${res.category}.`, "ok");
           }
         })
         .catch(err => {
           btn.disabled = false;
           btn.textContent = "Save Transaction";
-          showToast("Error: " + (err.message || err), "danger");
+          showToast("❌ " + (err.message || err), "danger");
         });
     }
 
@@ -1160,12 +654,12 @@
           document.getElementById("loanAmount").value = "";
           document.getElementById("loanNotes").value = "";
           renderState(res.state);
-          showToast(`Recorded ${fmt(res.amount)} (${res.direction}) for ${res.person}.`, "ok");
+          showToast(`✅ Recorded ${fmt(res.amount)} (${res.direction}) for ${res.person}.`, "ok");
         })
         .catch(err => {
           btn.disabled = false;
           btn.textContent = "Save Loan Entry";
-          showToast("Error: " + (err.message || err), "danger");
+          showToast("❌ " + (err.message || err), "danger");
         });
     }
 
@@ -1206,15 +700,15 @@
           renderState(res.state);
           if (res.asset === "Gam3eya") {
             const label = res.mode === "Deposit" ? "Gam3eya Monthly Payment" : "Gam3eya Payout";
-            showToast(`Logged ${label}: ${fmt(res.amount)}.`, "ok");
+            showToast(`✅ Logged ${label}: ${fmt(res.amount)}.`, "ok");
           } else {
-            showToast(`Updated ${res.asset} (${res.mode}).`, "ok");
+            showToast(`✅ Updated ${res.asset} (${res.mode}).`, "ok");
           }
         })
         .catch(err => {
           btn.disabled = false;
           btn.textContent = "Save Investment Update";
-          showToast("Error: " + (err.message || err), "danger");
+          showToast("❌ " + (err.message || err), "danger");
         });
     }
 
@@ -1236,12 +730,12 @@
           document.getElementById("recBank").value = "";
           document.getElementById("recCash").value = "";
           renderState(res.state);
-          showToast(`Expected balances synced. Bank: ${fmt(res.state.expectedBank)}, Cash: ${fmt(res.state.expectedCash)}.`, "ok");
+          showToast(`✅ Expected balances synced! Bank: ${fmt(res.state.expectedBank)}, Cash: ${fmt(res.state.expectedCash)}.`, "ok");
         })
         .catch(err => {
           btn.disabled = false;
           btn.textContent = "Sync Expected to Actual";
-          showToast("Error: " + (err.message || err), "danger");
+          showToast("❌ " + (err.message || err), "danger");
         });
     }
     if (accessKey) {
